@@ -4,51 +4,101 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Liste de cadeaux</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎁</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>">
 <style>
-:root{--bg:#faf7f2;--card:#fff;--text:#2b2a28;--muted:#7a756d;--accent:#c2410c;--ok:#15803d;--line:#e8e2d8}
-@media (prefers-color-scheme:dark){:root{--bg:#1c1b19;--card:#262522;--text:#f1ede6;--muted:#a09a90;--accent:#fb923c;--ok:#4ade80;--line:#3a3834}}
+:root{--red:#c8102e;--green:#0b6623;--gold:#ffd700;--cream:#fffbe6}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-main{max-width:640px;margin:0 auto;padding:32px 16px 64px}
-h1{margin:0 0 4px;font-size:1.7rem}
-.sub{color:var(--muted);margin:0 0 24px}
-.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:16px;font-size:.9rem;color:var(--muted)}
-.bar b{color:var(--text)}
-.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+body{margin:0;padding:76px 10px 60px;color:#222;font:16px/1.5 "Comic Sans MS","Comic Neue","Chalkboard SE",cursive,sans-serif;
+  background-color:#0b5d1e;
+  background-image:radial-gradient(#fff 1.5px,transparent 2px),radial-gradient(#ffffff99 1px,transparent 1.5px);
+  background-size:38px 38px,23px 23px;background-position:0 0,11px 17px}
+#garland{position:absolute;top:0;left:0;width:100%;height:70px;z-index:5;pointer-events:none}
+.bulb{animation:twinkle 1.2s infinite}
+@keyframes twinkle{50%{opacity:.3}}
+.flake{position:fixed;top:-30px;color:#fff;pointer-events:none;z-index:4;animation:fall linear infinite;text-shadow:0 0 4px #9cf}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+
+main{max-width:680px;margin:0 auto;background:var(--cream);padding:16px 18px 20px;
+  border:12px solid;border-image:repeating-linear-gradient(45deg,var(--red) 0 10px,#fff 10px 20px) 12;
+  box-shadow:0 0 0 4px var(--gold),0 0 30px #000a}
+.head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.head img{width:96px;height:auto;image-rendering:pixelated;flex-shrink:0}
+.head img.flip{transform:scaleX(-1)}
+.titles{text-align:center}
+h1{margin:0;font-size:2.2rem;line-height:1.15;color:var(--red);text-shadow:2px 2px 0 var(--gold),4px 4px 0 #0005}
+.sub{margin:6px 0 0;color:var(--green);font-weight:bold}
+.marquee{overflow:hidden;white-space:nowrap;margin:14px 0;background:var(--green);color:var(--gold);font-weight:bold;
+  border:3px ridge var(--gold);padding:3px 0}
+.marquee span{display:inline-block;padding-left:100%;animation:scroll 18s linear infinite}
+@keyframes scroll{to{transform:translateX(-100%)}}
+hr.rainbow{border:0;height:6px;margin:12px 0;background:linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,magenta,red)}
+.blink{animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;font-size:.92rem;flex-wrap:wrap}
+.item{background:#fff;border:4px ridge var(--red);padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.item.taken{background:#e6f6e6;border-color:var(--green)}
 .item.taken .info{opacity:.65}
-.name{font-weight:600}
-.name a{color:inherit}
-.meta{color:var(--muted);font-size:.88rem}
-.badge{color:var(--ok);font-size:.9rem;font-weight:600;margin-top:6px}
-.tools{display:flex;gap:6px;flex-shrink:0;align-items:center}
-button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;padding:6px 12px;white-space:nowrap}
-button.ghost{background:transparent;color:var(--accent)}
-button.icon{padding:4px 9px;background:transparent;border-color:var(--line);color:var(--text)}
-form.f{background:var(--card);border:1px dashed var(--accent);border-radius:12px;padding:14px 16px;margin-bottom:12px;display:grid;gap:8px}
-form.f input{padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;min-width:0}
+.name{font-weight:bold;font-size:1.05rem}
+.name a{color:#0033cc}
+.name a:visited{color:#6a0dad}
+.meta{color:#555;font-size:.88rem}
+.badge{color:var(--green);font-weight:bold;margin-top:4px}
+.tools{display:flex;gap:5px;flex-shrink:0;align-items:center}
+button{font:bold 14px "Comic Sans MS","Comic Neue",cursive,sans-serif;cursor:pointer;background:#d4d0c8;color:#000;
+  border:3px outset #fff;padding:3px 10px;white-space:nowrap}
+button:active{border-style:inset}
+button.main{background:var(--red);color:#fff;border-color:#ff7a8d}
+button.take{background:var(--green);color:#fff;border-color:#5fd37f}
+button.icon{padding:2px 7px}
+form.f{background:#fff8c8;border:4px double var(--green);padding:12px;margin-bottom:12px;display:grid;gap:8px}
+form.f input{padding:6px 8px;border:2px inset #aaa;background:#fff;font:inherit;min-width:0}
 form.f .row{display:flex;gap:8px}
-.err{color:#dc2626;margin:16px 0}
-.empty{color:var(--muted);text-align:center;padding:40px 0}
+.err{color:#c00;font-weight:bold;margin:14px 0}
+.empty{text-align:center;padding:30px 0;color:#555}
+footer{text-align:center;font-size:.78rem;color:#555;margin-top:18px}
+#music{position:fixed;right:10px;bottom:10px;z-index:10;font-size:15px;padding:6px 12px;background:var(--gold);border-color:#fff7b0}
+@media (max-width:520px){.head img{width:60px}h1{font-size:1.5rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.flake{display:none}}
 </style>
 </head>
 <body>
+<svg id="garland" aria-hidden="true"></svg>
+
 <main>
-  <h1 id="title"></h1>
-  <p class="sub" id="subtitle"></p>
+  <div class="head">
+    <img src="santa.gif" alt="Père Noël qui salue">
+    <div class="titles">
+      <h1 id="title"></h1>
+      <p class="sub" id="subtitle"></p>
+    </div>
+    <img class="flip" src="santa.gif" alt="">
+  </div>
+
+  <div class="marquee"><span>🎄 Joyeux Noël à tous ! 🎅 N’oubliez pas de cocher votre cadeau pour éviter les doublons ! 🎁 Ho ho ho ! ⭐ Bienvenue sur la liste de Noël ! 🔔</span></div>
+  <hr class="rainbow">
+
   <div class="bar" id="bar"></div>
   <div id="form"></div>
   <div id="list"><p class="empty">Chargement…</p></div>
   <p class="err" id="err" hidden></p>
+
+  <hr class="rainbow">
+  <footer>
+    <p class="blink">🚧 Site en perpétuelle construction 🚧</p>
+    <p>Optimisé pour Internet Explorer 6 en 800×600 · Meilleur avec le son activé 🎶</p>
+  </footer>
 </main>
+
+<button id="music" aria-pressed="false">🔔 Musique : OFF</button>
 
 <script>
 /* ============ CONFIGURATION : à modifier ============ */
 const CONFIG = {
-  url: "https://mnsiwrkeaqzpsdupqsuy.supabase.co", // Supabase → Settings → API → Project URL
-  key: "sb_publishable_pWm5MPgS2J2iDDVO-epXWA_Z4YfyePC",           // Supabase → Settings → API → anon / publishable key
-  title: "🎁 Idées cadeaux",
-  subtitle: "Ajoutez des idées et cochez ce que vous prenez pour éviter les doublons !",
+  url: "https://mnsiwrkeaqzpsdupqsuy.supabase.co",
+  key: "sb_publishable_pWm5MPgS2J2iDDVO-epXWA_Z4YfyePC",
+  title: "🎄 Idées cadeaux 🎄",
+  subtitle: "Ajoutez des idées et cochez ce que vous prenez !",
   refreshSeconds: 30
 };
 /* ==================================================== */
@@ -58,12 +108,67 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } },
                 set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
 let me = store.get("gift_name") || "";
-let gifts = [], mode = null;   // mode : null | "add" | id numérique en cours d’édition
+let gifts = [], mode = null;
 
 $("title").textContent = CONFIG.title;
 $("subtitle").textContent = CONFIG.subtitle;
-document.title = CONFIG.title.replace(/^\S+\s/, "");
+document.title = "Idées cadeaux";
 
+/* ---------- Décor : guirlande, neige ---------- */
+function garland() {
+  const W = innerWidth, seg = 140, H = 70, colors = ["#ff2d2d","#ffd700","#2dff5a","#3da5ff","#ff6ad5"];
+  let out = "", k = 0;
+  for (let i = 0; i < Math.ceil(W / seg); i++) {
+    const x0 = i * seg, x2 = x0 + seg, cx = x0 + seg / 2;
+    out += `<path d="M${x0},6 Q${cx},62 ${x2},6" fill="none" stroke="#143d14" stroke-width="3"/>`;
+    for (let j = 1; j <= 4; j++) {
+      const t = j / 5, u = 1 - t;
+      const x = u*u*x0 + 2*u*t*cx + t*t*x2, y = u*u*6 + 2*u*t*62 + t*t*6;
+      out += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y+5}" stroke="#222" stroke-width="3"/>
+        <ellipse class="bulb" cx="${x}" cy="${y+12}" rx="5" ry="7" fill="${colors[k % 5]}" stroke="#0006" style="animation-delay:${(k % 5) * .25}s"/>`;
+      k++;
+    }
+  }
+  $("garland").setAttribute("viewBox", `0 0 ${W} ${H}`);
+  $("garland").setAttribute("width", W); $("garland").setAttribute("height", H);
+  $("garland").innerHTML = out;
+}
+garland(); addEventListener("resize", garland);
+
+for (let i = 0; i < 35; i++) {
+  const f = document.createElement("span");
+  f.className = "flake"; f.textContent = "❄";
+  f.style.cssText = `left:${Math.random()*100}vw;font-size:${10+Math.random()*16}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*14}s`;
+  document.body.appendChild(f);
+}
+
+/* ---------- Musique (Vive le vent, version bip bip MIDI) ---------- */
+const F = { C4:261.63, D4:293.66, E4:329.63, F4:349.23, G4:392.0 };
+const MELODY = [["E4",1],["E4",1],["E4",2],["E4",1],["E4",1],["E4",2],["E4",1],["G4",1],["C4",1.5],["D4",.5],["E4",4],
+  ["F4",1],["F4",1],["F4",1.5],["F4",.5],["F4",1],["E4",1],["E4",1],["E4",.5],["E4",.5],["E4",1],["D4",1],["D4",1],["E4",1],["D4",2],["G4",2]];
+const BEAT = 0.3;
+let ac = null, timer = null;
+function loopMusic() {
+  let t = ac.currentTime + 0.05;
+  for (const [n, b] of MELODY) {
+    const d = b * BEAT, o = ac.createOscillator(), g = ac.createGain();
+    o.type = "square"; o.frequency.value = F[n];
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, t + d * 0.92);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+    t += d;
+  }
+  timer = setTimeout(loopMusic, (t - ac.currentTime + 1) * 1000);
+}
+$("music").addEventListener("click", () => {
+  const on = !ac;
+  if (on) { ac = new (window.AudioContext || window.webkitAudioContext)(); loopMusic(); }
+  else { clearTimeout(timer); ac.close(); ac = null; }
+  $("music").textContent = `🔔 Musique : ${on ? "ON" : "OFF"}`;
+  $("music").setAttribute("aria-pressed", on);
+});
+
+/* ---------- Données ---------- */
 async function api(path, opts = {}) {
   const r = await fetch(`${CONFIG.url}/rest/v1/${path}`, {
     ...opts,
@@ -100,22 +205,22 @@ function formHtml(g = {}) {
     <input name="url" placeholder="Lien (optionnel)" maxlength="500" value="${esc(g.url)}">
     <div class="row"><input name="price" placeholder="Prix" maxlength="50" style="flex:1" value="${esc(g.price)}">
     <input name="note" placeholder="Note" maxlength="200" style="flex:2" value="${esc(g.note)}"></div>
-    <div class="row"><button>${g.id ? "Enregistrer" : "Ajouter"}</button><button type="button" class="ghost" id="cancel">Annuler</button></div>
+    <div class="row"><button class="main">${g.id ? "Enregistrer" : "Ajouter"}</button><button type="button" id="cancel">Annuler</button></div>
   </form>`;
 }
 
 function render() {
-  $("bar").innerHTML = `<span>${me ? `Vous êtes <b>${esc(me)}</b> <button class="ghost" id="chg">changer</button>` : "Votre prénom vous sera demandé au premier clic."}</span>
-    ${mode === "add" ? "" : `<button id="addbtn">+ Ajouter</button>`}`;
+  $("bar").innerHTML = `<span>${me ? `🎅 Vous êtes <b>${esc(me)}</b> <button id="chg">changer</button>` : "Votre prénom vous sera demandé au premier clic."}</span>
+    ${mode === "add" ? "" : `<button class="main" id="addbtn">🎁 Ajouter une idée</button>`}`;
   $("form").innerHTML = mode === "add" ? formHtml() : "";
-  if (!gifts.length) { $("list").innerHTML = `<p class="empty">Aucune idée pour le moment.</p>`; return; }
+  if (!gifts.length) { $("list").innerHTML = `<p class="empty">Aucune idée pour le moment… Le Père Noël attend !</p>`; return; }
   $("list").innerHTML = gifts.map(g => {
     if (mode === g.id) return formHtml(g);
     const mine = g.taken_by && g.taken_by === me;
     const name = g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
     const meta = [g.price, g.note].filter(Boolean).map(esc).join(" · ");
-    const act = !g.taken_by ? `<button data-take="${g.id}">Je le prends</button>`
-      : mine ? `<button class="ghost" data-free="${g.id}">Annuler</button>` : "";
+    const act = !g.taken_by ? `<button class="take" data-take="${g.id}">Je le prends</button>`
+      : mine ? `<button data-free="${g.id}">Annuler</button>` : "";
     return `<div class="item ${g.taken_by ? "taken" : ""}">
       <div class="info"><div class="name">${name}</div>${meta ? `<div class="meta">${meta}</div>` : ""}
       ${g.taken_by ? `<div class="badge">✓ Pris par ${esc(g.taken_by)}</div>` : ""}</div>
