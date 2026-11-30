@@ -3,268 +3,238 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Liste de cadeaux</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>">
+<title>Listes de souhaits</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎁</text></svg>">
 <style>
-:root{--red:#c8102e;--green:#0b6623;--gold:#ffd700;--cream:#fffbe6}
+:root{--bg:#fff;--text:#111;--muted:#80807b;--line:#e6e6e3;--btn:#111;--btn-text:#fff;--danger:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--text:#eee;--muted:#8d8d88;--line:#2b2b29;--btn:#eee;--btn-text:#111;--danger:#f97066}}
 *{box-sizing:border-box}
-body{margin:0;padding:76px 10px 60px;color:#222;font:16px/1.5 "Comic Sans MS","Comic Neue","Chalkboard SE",cursive,sans-serif;
-  background-color:#0b5d1e;
-  background-image:radial-gradient(#fff 1.5px,transparent 2px),radial-gradient(#ffffff99 1px,transparent 1.5px);
-  background-size:38px 38px,23px 23px;background-position:0 0,11px 17px}
-#garland{position:absolute;top:0;left:0;width:100%;height:70px;z-index:5;pointer-events:none}
-.bulb{animation:twinkle 1.2s infinite}
-@keyframes twinkle{50%{opacity:.3}}
-.flake{position:fixed;top:-30px;color:#fff;pointer-events:none;z-index:4;animation:fall linear infinite;text-shadow:0 0 4px #9cf}
-@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
-
-main{max-width:680px;margin:0 auto;background:var(--cream);padding:16px 18px 20px;
-  border:12px solid;border-image:repeating-linear-gradient(45deg,var(--red) 0 10px,#fff 10px 20px) 12;
-  box-shadow:0 0 0 4px var(--gold),0 0 30px #000a}
-.head{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.head img{width:96px;height:auto;image-rendering:pixelated;flex-shrink:0}
-.head img.flip{transform:scaleX(-1)}
-.titles{text-align:center}
-h1{margin:0;font-size:2.2rem;line-height:1.15;color:var(--red);text-shadow:2px 2px 0 var(--gold),4px 4px 0 #0005}
-.sub{margin:6px 0 0;color:var(--green);font-weight:bold}
-.marquee{overflow:hidden;white-space:nowrap;margin:14px 0;background:var(--green);color:var(--gold);font-weight:bold;
-  border:3px ridge var(--gold);padding:3px 0}
-.marquee span{display:inline-block;padding-left:100%;animation:scroll 18s linear infinite}
-@keyframes scroll{to{transform:translateX(-100%)}}
-hr.rainbow{border:0;height:6px;margin:12px 0;background:linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,magenta,red)}
-.blink{animation:blink 1s steps(2,start) infinite}
-@keyframes blink{to{visibility:hidden}}
-
-.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;font-size:.92rem;flex-wrap:wrap}
-.item{background:#fff;border:4px ridge var(--red);padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.item.taken{background:#e6f6e6;border-color:var(--green)}
-.item.taken .info{opacity:.65}
-.name{font-weight:bold;font-size:1.05rem}
-.name a{color:#0033cc}
-.name a:visited{color:#6a0dad}
-.meta{color:#555;font-size:.88rem}
-.badge{color:var(--green);font-weight:bold;margin-top:4px}
-.tools{display:flex;gap:5px;flex-shrink:0;align-items:center}
-button{font:bold 14px "Comic Sans MS","Comic Neue",cursive,sans-serif;cursor:pointer;background:#d4d0c8;color:#000;
-  border:3px outset #fff;padding:3px 10px;white-space:nowrap}
-button:active{border-style:inset}
-button.main{background:var(--red);color:#fff;border-color:#ff7a8d}
-button.take{background:var(--green);color:#fff;border-color:#5fd37f}
-button.icon{padding:2px 7px}
-form.f{background:#fff8c8;border:4px double var(--green);padding:12px;margin-bottom:12px;display:grid;gap:8px}
-form.f input{padding:6px 8px;border:2px inset #aaa;background:#fff;font:inherit;min-width:0}
-form.f .row{display:flex;gap:8px}
-.err{color:#c00;font-weight:bold;margin:14px 0}
-.empty{text-align:center;padding:30px 0;color:#555}
-footer{text-align:center;font-size:.78rem;color:#555;margin-top:18px}
-#music{position:fixed;right:10px;bottom:10px;z-index:10;font-size:15px;padding:6px 12px;background:var(--gold);border-color:#fff7b0}
-@media (max-width:520px){.head img{width:60px}h1{font-size:1.5rem}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}.flake{display:none}}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:40px 20px 80px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:28px}
+h1{margin:0;font-size:1.05rem;font-weight:600;letter-spacing:-.01em}
+h2{margin:0 0 4px;font-size:1.5rem;font-weight:600;letter-spacing:-.02em}
+.who{color:var(--muted);font-size:.9rem}
+nav{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:28px}
+nav a{color:var(--muted);text-decoration:none;padding:8px 0;margin-bottom:-1px;border-bottom:2px solid transparent;font-size:.95rem}
+nav a.on{color:var(--text);border-color:var(--text)}
+.lead{color:var(--muted);margin:0 0 24px;font-size:.95rem}
+ul{list-style:none;margin:0;padding:0}
+.item,.person{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.name{font-weight:500}
+.name a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.meta,.state{color:var(--muted);font-size:.88rem}
+.item.taken .name{color:var(--muted)}
+.tools{display:flex;gap:12px;align-items:center;flex-shrink:0}
+button{font:inherit;font-size:.9rem;cursor:pointer;border-radius:6px;border:1px solid var(--btn);background:var(--btn);color:var(--btn-text);padding:6px 14px}
+button.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+button.link{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+button.link.danger:hover{color:var(--danger)}
+button.link:hover{color:var(--text)}
+a.back{color:var(--muted);font-size:.9rem;text-decoration:none;display:inline-block;margin-bottom:16px}
+.person{text-decoration:none;color:inherit}
+.person:hover .name{text-decoration:underline}
+.pick{display:block;width:100%;text-align:left;padding:14px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--text);font-size:1.05rem}
+.pick:hover{padding-left:6px}
+form{display:grid;gap:8px;margin:0 0 20px}
+form .row{display:flex;gap:8px}
+input{font:inherit;font-size:.95rem;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);min-width:0;width:100%}
+input:focus{outline:2px solid var(--text);outline-offset:-1px}
+.empty{color:var(--muted);padding:32px 0;text-align:center}
+.err{color:var(--danger);margin:20px 0}
+h3{margin:28px 0 0;font-size:.8rem;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 </style>
 </head>
 <body>
-<svg id="garland" aria-hidden="true"></svg>
-
 <main>
-  <div class="head">
-    <img src="santa.gif" alt="Père Noël qui salue">
-    <div class="titles">
-      <h1 id="title"></h1>
-      <p class="sub" id="subtitle"></p>
-    </div>
-    <img class="flip" src="santa.gif" alt="">
-  </div>
-
-  <div class="marquee"><span>🎄 Joyeux Noël à tous ! 🎅 N’oubliez pas de cocher votre cadeau pour éviter les doublons ! 🎁 Ho ho ho ! ⭐ Bienvenue sur la liste de Noël ! 🔔</span></div>
-  <hr class="rainbow">
-
-  <div class="bar" id="bar"></div>
-  <div id="form"></div>
-  <div id="list"><p class="empty">Chargement…</p></div>
+  <div id="app"><p class="empty">Chargement…</p></div>
   <p class="err" id="err" hidden></p>
-
-  <hr class="rainbow">
-  <footer>
-    <p class="blink">🚧 Site en perpétuelle construction 🚧</p>
-    <p>Optimisé pour Internet Explorer 6 en 800×600 · Meilleur avec le son activé 🎶</p>
-  </footer>
 </main>
 
-<button id="music" aria-pressed="false">🔔 Musique : OFF</button>
-
 <script>
-/* ============ CONFIGURATION : à modifier ============ */
+/* ============ CONFIGURATION ============ */
 const CONFIG = {
   url: "https://mnsiwrkeaqzpsdupqsuy.supabase.co",
   key: "sb_publishable_pWm5MPgS2J2iDDVO-epXWA_Z4YfyePC",
-  title: "🎄 Idées cadeaux 🎄",
-  subtitle: "Ajoutez des idées et cochez ce que vous prenez !",
+  title: "Listes de souhaits",
   refreshSeconds: 30
 };
-/* ==================================================== */
+/* ======================================= */
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } },
-                set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
-let me = store.get("gift_name") || "";
-let gifts = [], mode = null;
+                set: (k, v) => { try { localStorage.setItem(k, v) } catch {} },
+                del: k => { try { localStorage.removeItem(k) } catch {} } };
 
-$("title").textContent = CONFIG.title;
-$("subtitle").textContent = CONFIG.subtitle;
-document.title = "Idées cadeaux";
+let people = [], gifts = [], ready = false;
+let me = +store.get("gift_me") || 0;
+let mode = null;   // null | "add" | id d’une idée en cours de modification
 
-/* ---------- Décor : guirlande, neige ---------- */
-function garland() {
-  const W = innerWidth, seg = 140, H = 70, colors = ["#ff2d2d","#ffd700","#2dff5a","#3da5ff","#ff6ad5"];
-  let out = "", k = 0;
-  for (let i = 0; i < Math.ceil(W / seg); i++) {
-    const x0 = i * seg, x2 = x0 + seg, cx = x0 + seg / 2;
-    out += `<path d="M${x0},6 Q${cx},62 ${x2},6" fill="none" stroke="#143d14" stroke-width="3"/>`;
-    for (let j = 1; j <= 4; j++) {
-      const t = j / 5, u = 1 - t;
-      const x = u*u*x0 + 2*u*t*cx + t*t*x2, y = u*u*6 + 2*u*t*62 + t*t*6;
-      out += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y+5}" stroke="#222" stroke-width="3"/>
-        <ellipse class="bulb" cx="${x}" cy="${y+12}" rx="5" ry="7" fill="${colors[k % 5]}" stroke="#0006" style="animation-delay:${(k % 5) * .25}s"/>`;
-      k++;
-    }
-  }
-  $("garland").setAttribute("viewBox", `0 0 ${W} ${H}`);
-  $("garland").setAttribute("width", W); $("garland").setAttribute("height", H);
-  $("garland").innerHTML = out;
-}
-garland(); addEventListener("resize", garland);
-
-for (let i = 0; i < 35; i++) {
-  const f = document.createElement("span");
-  f.className = "flake"; f.textContent = "❄";
-  f.style.cssText = `left:${Math.random()*100}vw;font-size:${10+Math.random()*16}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*14}s`;
-  document.body.appendChild(f);
-}
-
-/* ---------- Musique (Vive le vent, version bip bip MIDI) ---------- */
-const F = { C4:261.63, D4:293.66, E4:329.63, F4:349.23, G4:392.0 };
-const MELODY = [["E4",1],["E4",1],["E4",2],["E4",1],["E4",1],["E4",2],["E4",1],["G4",1],["C4",1.5],["D4",.5],["E4",4],
-  ["F4",1],["F4",1],["F4",1.5],["F4",.5],["F4",1],["E4",1],["E4",1],["E4",.5],["E4",.5],["E4",1],["D4",1],["D4",1],["E4",1],["D4",2],["G4",2]];
-const BEAT = 0.3;
-let ac = null, timer = null;
-function loopMusic() {
-  let t = ac.currentTime + 0.05;
-  for (const [n, b] of MELODY) {
-    const d = b * BEAT, o = ac.createOscillator(), g = ac.createGain();
-    o.type = "square"; o.frequency.value = F[n];
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.001, t + d * 0.92);
-    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
-    t += d;
-  }
-  timer = setTimeout(loopMusic, (t - ac.currentTime + 1) * 1000);
-}
-$("music").addEventListener("click", () => {
-  const on = !ac;
-  if (on) { ac = new (window.AudioContext || window.webkitAudioContext)(); loopMusic(); }
-  else { clearTimeout(timer); ac.close(); ac = null; }
-  $("music").textContent = `🔔 Musique : ${on ? "ON" : "OFF"}`;
-  $("music").setAttribute("aria-pressed", on);
-});
-
-/* ---------- Données ---------- */
 async function api(path, opts = {}) {
   const r = await fetch(`${CONFIG.url}/rest/v1/${path}`, {
     ...opts,
     headers: { apikey: CONFIG.key, Authorization: `Bearer ${CONFIG.key}`,
                "Content-Type": "application/json", Prefer: "return=representation", ...opts.headers }
   });
-  if (!r.ok) throw new Error(r.status);
+  if (!r.ok) { const e = new Error(r.status); e.status = r.status; throw e; }
   return r.status === 204 ? null : r.json();
 }
 const body = o => JSON.stringify(o);
 const val = s => (s || "").trim() || null;
+const pname = id => people.find(p => p.id === id)?.name ?? "?";
+const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
 
 async function load() {
   try {
-    gifts = await api("gifts?select=*&order=created_at.asc,id.asc");
+    [people, gifts] = await Promise.all([
+      api("people?select=*&order=name.asc"),
+      api("gifts?select=*&order=created_at.asc,id.asc")
+    ]);
+    ready = true;
     $("err").hidden = true;
     render();
   } catch {
     $("err").hidden = false;
-    $("err").textContent = "Impossible de charger la liste. Vérifiez l’URL et la clé Supabase dans index.html.";
+    $("err").textContent = "Impossible de charger les données. Vérifiez l’URL et la clé Supabase, et que setup.sql a bien été exécuté.";
   }
 }
 
-function askName(force) {
-  if (me && !force) return true;
-  const n = (prompt("Votre prénom ?", me) || "").trim().slice(0, 40);
-  if (!n) return false;
-  me = n; store.set("gift_name", me); return true;
+/* ---------- Vues ---------- */
+function loginView() {
+  return `<h2>Qui es-tu ?</h2>
+    <p class="lead">${people.length ? "Choisis ton prénom pour accéder à ta liste." : "Personne n’est encore inscrit. Commence par créer ton prénom."}</p>
+    <div>${people.map(p => `<button class="pick" data-me="${p.id}">${esc(p.name)}</button>`).join("")}</div>
+    <form id="newp" style="margin-top:28px">
+      <div class="row"><input name="n" placeholder="${people.length ? "Pas dans la liste ? Ton prénom" : "Ton prénom"}" maxlength="40" required><button>Créer</button></div>
+    </form>`;
 }
 
-function formHtml(g = {}) {
-  return `<form class="f" id="f" data-id="${g.id ?? ""}">
-    <input name="name" placeholder="Nom du cadeau *" required maxlength="150" value="${esc(g.name)}">
+function giftForm(g = {}) {
+  return `<form id="f" data-id="${g.id ?? ""}">
+    <input name="name" placeholder="Ce que tu aimerais *" required maxlength="150" value="${esc(g.name)}">
     <input name="url" placeholder="Lien (optionnel)" maxlength="500" value="${esc(g.url)}">
     <div class="row"><input name="price" placeholder="Prix" maxlength="50" style="flex:1" value="${esc(g.price)}">
-    <input name="note" placeholder="Note" maxlength="200" style="flex:2" value="${esc(g.note)}"></div>
-    <div class="row"><button class="main">${g.id ? "Enregistrer" : "Ajouter"}</button><button type="button" id="cancel">Annuler</button></div>
+    <input name="note" placeholder="Taille, couleur…" maxlength="200" style="flex:2" value="${esc(g.note)}"></div>
+    <div class="row"><button>${g.id ? "Enregistrer" : "Ajouter"}</button><button type="button" class="ghost" data-cancel="1">Annuler</button></div>
   </form>`;
 }
 
-function render() {
-  $("bar").innerHTML = `<span>${me ? `🎅 Vous êtes <b>${esc(me)}</b> <button id="chg">changer</button>` : "Votre prénom vous sera demandé au premier clic."}</span>
-    ${mode === "add" ? "" : `<button class="main" id="addbtn">🎁 Ajouter une idée</button>`}`;
-  $("form").innerHTML = mode === "add" ? formHtml() : "";
-  if (!gifts.length) { $("list").innerHTML = `<p class="empty">Aucune idée pour le moment… Le Père Noël attend !</p>`; return; }
-  $("list").innerHTML = gifts.map(g => {
-    if (mode === g.id) return formHtml(g);
-    const mine = g.taken_by && g.taken_by === me;
-    const name = g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
-    const meta = [g.price, g.note].filter(Boolean).map(esc).join(" · ");
-    const act = !g.taken_by ? `<button class="take" data-take="${g.id}">Je le prends</button>`
-      : mine ? `<button data-free="${g.id}">Annuler</button>` : "";
-    return `<div class="item ${g.taken_by ? "taken" : ""}">
-      <div class="info"><div class="name">${name}</div>${meta ? `<div class="meta">${meta}</div>` : ""}
-      ${g.taken_by ? `<div class="badge">✓ Pris par ${esc(g.taken_by)}</div>` : ""}</div>
-      <div class="tools">${act}<button class="icon" data-edit="${g.id}" title="Modifier">✎</button><button class="icon" data-del="${g.id}" title="Supprimer">🗑</button></div></div>`;
-  }).join("");
+const nameHtml = g => g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
+const metaHtml = g => { const m = [g.price, g.note].filter(Boolean).map(esc).join(" · "); return m ? `<div class="meta">${m}</div>` : ""; };
+
+// Ma liste : jamais d’information sur qui a pris quoi
+function mineView() {
+  const mine = gifts.filter(g => g.owner === me);
+  return `<h2>Ma liste</h2>
+    <p class="lead">Ce que tu aimerais recevoir. Tu ne verras pas si quelqu’un l’a pris, pour garder la surprise.</p>
+    ${mode === "add" ? giftForm() : `<form><button data-add="1" style="justify-self:start">+ Ajouter une idée</button></form>`}
+    ${mine.length ? `<ul>${mine.map(g => mode === g.id ? `<li>${giftForm(g)}</li>` : `
+      <li class="item"><div><div class="name">${nameHtml(g)}</div>${metaHtml(g)}</div>
+      <div class="tools"><button class="link" data-edit="${g.id}">Modifier</button><button class="link danger" data-del="${g.id}">Supprimer</button></div></li>`).join("")}</ul>`
+      : `<p class="empty">Ta liste est vide.</p>`}`;
 }
 
+function othersView() {
+  const others = people.filter(p => p.id !== me);
+  return `<h2>Les autres</h2>
+    <p class="lead">Choisis une personne pour voir ses idées et réserver un cadeau.</p>
+    ${others.length ? `<div>${others.map(p => {
+      const gs = gifts.filter(g => g.owner === p.id), free = gs.filter(g => !g.taken_by).length;
+      return `<a class="person" href="#p${p.id}"><span class="name">${esc(p.name)}</span><span class="state">${gs.length ? `${plural(gs.length, "idée")} · ${free} disponible${free > 1 ? "s" : ""}` : "rien pour l’instant"}</span></a>`;
+    }).join("")}</div>` : `<p class="empty">Personne d’autre n’est encore inscrit.</p>`}`;
+}
+
+function personView(id) {
+  const p = people.find(x => x.id === id);
+  if (!p || p.id === me) return othersView();
+  const gs = gifts.filter(g => g.owner === id);
+  return `<a class="back" href="#autres">← Les autres</a>
+    <h2>Liste de ${esc(p.name)}</h2>
+    <p class="lead">Réserve ce que tu comptes offrir pour éviter les doublons.</p>
+    ${gs.length ? `<ul>${gs.map(g => {
+      const act = !g.taken_by ? `<button data-take="${g.id}">Je le prends</button>`
+        : g.taken_by === me ? `<span class="state">Pris par toi</span><button class="link" data-free="${g.id}">Annuler</button>`
+        : `<span class="state">Pris par ${esc(pname(g.taken_by))}</span>`;
+      return `<li class="item ${g.taken_by ? "taken" : ""}"><div><div class="name">${nameHtml(g)}</div>${metaHtml(g)}</div><div class="tools">${act}</div></li>`;
+    }).join("")}</ul>` : `<p class="empty">${esc(p.name)} n’a encore rien ajouté.</p>`}`;
+}
+
+function takenView() {
+  const mine = gifts.filter(g => g.taken_by === me);
+  const owners = [...new Set(mine.map(g => g.owner))];
+  return `<h2>Mes réservations</h2>
+    <p class="lead">Les cadeaux que tu as prévu d’offrir.</p>
+    ${owners.length ? owners.map(o => `<h3>Pour ${esc(pname(o))}</h3><ul>${mine.filter(g => g.owner === o).map(g => `
+      <li class="item"><div><div class="name">${nameHtml(g)}</div>${metaHtml(g)}</div>
+      <div class="tools"><button class="link" data-free="${g.id}">Annuler</button></div></li>`).join("")}</ul>`).join("")
+      : `<p class="empty">Tu n’as rien réservé pour l’instant.</p>`}`;
+}
+
+function render() {
+  const app = $("app");
+  if (!ready) return;
+  if (!people.some(p => p.id === me)) { app.innerHTML = loginView(); return; }
+  const r = location.hash.slice(1) || "ma-liste";
+  const pm = r.match(/^p(\d+)$/);
+  const tab = r === "achats" ? "achats" : (r === "autres" || pm) ? "autres" : "ma-liste";
+  const content = tab === "achats" ? takenView() : pm ? personView(+pm[1]) : tab === "autres" ? othersView() : mineView();
+  app.innerHTML = `<header><h1>${esc(CONFIG.title)}</h1>
+      <span class="who">${esc(pname(me))} · <button class="link" data-logout="1">changer</button></span></header>
+    <nav><a href="#ma-liste" class="${tab === "ma-liste" ? "on" : ""}">Ma liste</a>
+      <a href="#autres" class="${tab === "autres" ? "on" : ""}">Les autres</a>
+      <a href="#achats" class="${tab === "achats" ? "on" : ""}">Mes réservations</a></nav>
+    ${content}`;
+}
+
+/* ---------- Actions ---------- */
 async function run(fn) {
-  try { await fn(); } catch { alert("Une erreur est survenue, réessayez."); }
+  try { await fn(); } catch (e) { alert(e.status === 409 ? "Ce prénom existe déjà : choisis-le dans la liste." : "Une erreur est survenue, réessaie."); }
   load();
 }
 
 document.addEventListener("click", e => {
-  const t = e.target, d = t.dataset;
-  if (t.id === "addbtn") { mode = "add"; render(); }
-  else if (t.id === "cancel") { mode = null; render(); }
-  else if (t.id === "chg") { askName(true); render(); }
+  const d = e.target.dataset;
+  if (d.me) { me = +d.me; store.set("gift_me", me); location.hash = "ma-liste"; render(); }
+  else if (d.logout) { me = 0; store.del("gift_me"); mode = null; render(); }
+  else if (d.add) { e.preventDefault(); mode = "add"; render(); }
+  else if (d.cancel) { mode = null; render(); }
   else if (d.edit) { mode = +d.edit; render(); }
   else if (d.del) {
     const g = gifts.find(x => x.id === +d.del);
-    if (confirm(`Supprimer « ${g.name} » ?`)) run(() => api(`gifts?id=eq.${g.id}`, { method: "DELETE" }));
+    if (confirm(`Supprimer « ${g.name} » ?`)) run(() => api(`gifts?id=eq.${g.id}&owner=eq.${me}`, { method: "DELETE" }));
   } else if (d.take) {
-    if (!askName()) return;
     run(async () => {
       const res = await api(`gifts?id=eq.${d.take}&taken_by=is.null`, { method: "PATCH", body: body({ taken_by: me }) });
-      if (!res.length) alert("Oups, quelqu’un vient de le prendre !");
+      if (!res.length) alert("Quelqu’un vient de le prendre !");
     });
   } else if (d.free) {
-    run(() => api(`gifts?id=eq.${d.free}&taken_by=eq.${encodeURIComponent(me)}`, { method: "PATCH", body: body({ taken_by: null }) }));
+    run(() => api(`gifts?id=eq.${d.free}&taken_by=eq.${me}`, { method: "PATCH", body: body({ taken_by: null }) }));
   }
 });
 
 document.addEventListener("submit", e => {
-  if (e.target.id !== "f") return;
   e.preventDefault();
-  const f = Object.fromEntries(new FormData(e.target)), id = e.target.dataset.id;
-  const row = { name: f.name.trim(), url: val(f.url), price: val(f.price), note: val(f.note) };
-  mode = null;
-  run(() => id ? api(`gifts?id=eq.${id}`, { method: "PATCH", body: body(row) })
-               : api("gifts", { method: "POST", body: body(row) }));
+  const form = e.target, f = Object.fromEntries(new FormData(form));
+  if (form.id === "newp") {
+    const n = f.n.trim();
+    run(async () => {
+      const [p] = await api("people", { method: "POST", body: body({ name: n }) });
+      me = p.id; store.set("gift_me", me); location.hash = "ma-liste";
+    });
+  } else if (form.id === "f") {
+    const id = form.dataset.id;
+    const row = { name: f.name.trim(), url: val(f.url), price: val(f.price), note: val(f.note) };
+    mode = null;
+    run(() => id ? api(`gifts?id=eq.${id}&owner=eq.${me}`, { method: "PATCH", body: body(row) })
+                 : api("gifts", { method: "POST", body: body({ ...row, owner: me }) }));
+  }
 });
 
+addEventListener("hashchange", () => { mode = null; render(); window.scrollTo(0, 0); });
+document.title = CONFIG.title;
 load();
-setInterval(() => { if (mode === null) load(); }, CONFIG.refreshSeconds * 1000);
+setInterval(() => { if (mode === null && !document.querySelector("input:focus")) load(); }, CONFIG.refreshSeconds * 1000);
 </script>
 </body>
 </html>
