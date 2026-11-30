@@ -6,19 +6,28 @@
 <title>Liste de cadeaux</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎁</text></svg>">
 <style>
-:root{--bg:#faf7f2;--card:#fff;--text:#2b2a28;--muted:#7a756d;--ok:#15803d;--line:#e8e2d8}
-@media (prefers-color-scheme:dark){:root{--bg:#1c1b19;--card:#262522;--text:#f1ede6;--muted:#a09a90;--ok:#4ade80;--line:#3a3834}}
+:root{--bg:#faf7f2;--card:#fff;--text:#2b2a28;--muted:#7a756d;--accent:#c2410c;--ok:#15803d;--line:#e8e2d8}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1b19;--card:#262522;--text:#f1ede6;--muted:#a09a90;--accent:#fb923c;--ok:#4ade80;--line:#3a3834}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
 main{max-width:640px;margin:0 auto;padding:32px 16px 64px}
 h1{margin:0 0 4px;font-size:1.7rem}
 .sub{color:var(--muted);margin:0 0 24px}
-.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
-.item.taken{opacity:.6}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:16px;font-size:.9rem;color:var(--muted)}
+.bar b{color:var(--text)}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.item.taken .info{opacity:.65}
 .name{font-weight:600}
 .name a{color:inherit}
 .meta{color:var(--muted);font-size:.88rem}
 .badge{color:var(--ok);font-size:.9rem;font-weight:600;margin-top:6px}
+.tools{display:flex;gap:6px;flex-shrink:0;align-items:center}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;padding:6px 12px;white-space:nowrap}
+button.ghost{background:transparent;color:var(--accent)}
+button.icon{padding:4px 9px;background:transparent;border-color:var(--line);color:var(--text)}
+form.f{background:var(--card);border:1px dashed var(--accent);border-radius:12px;padding:14px 16px;margin-bottom:12px;display:grid;gap:8px}
+form.f input{padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;min-width:0}
+form.f .row{display:flex;gap:8px}
 .err{color:#dc2626;margin:16px 0}
 .empty{color:var(--muted);text-align:center;padding:40px 0}
 </style>
@@ -27,31 +36,130 @@ h1{margin:0 0 4px;font-size:1.7rem}
 <main>
   <h1 id="title"></h1>
   <p class="sub" id="subtitle"></p>
+  <div class="bar" id="bar"></div>
+  <div id="form"></div>
   <div id="list"><p class="empty">Chargement…</p></div>
+  <p class="err" id="err" hidden></p>
 </main>
+
 <script>
+/* ============ CONFIGURATION : à modifier ============ */
 const CONFIG = {
+  url: "https://VOTRE-PROJET.supabase.co",  // Supabase → Settings → API → Project URL
+  key: "VOTRE_CLE_ANON_PUBLIQUE",           // Supabase → Settings → API → anon / publishable key
   title: "🎁 Idées cadeaux",
-  subtitle: "Dites-moi ce que vous prenez, je le noterai ici pour éviter les doublons !"
+  subtitle: "Ajoutez des idées et cochez ce que vous prenez pour éviter les doublons !",
+  refreshSeconds: 30
 };
+/* ==================================================== */
+
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } },
+                set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
+let me = store.get("gift_name") || "";
+let gifts = [], mode = null;   // mode : null | "add" | id numérique en cours d’édition
+
 $("title").textContent = CONFIG.title;
 $("subtitle").textContent = CONFIG.subtitle;
 document.title = CONFIG.title.replace(/^\S+\s/, "");
 
-fetch("cadeaux.txt", { cache: "no-cache" }).then(r => { if (!r.ok) throw 0; return r.text(); }).then(txt => {
-  const gifts = txt.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#")).map(l => {
-    const [name, url, price, note, by] = l.split("|").map(s => (s || "").trim());
-    return { name, url, price, note, by };
-  }).filter(g => g.name);
-  $("list").innerHTML = gifts.length ? gifts.map(g => {
+async function api(path, opts = {}) {
+  const r = await fetch(`${CONFIG.url}/rest/v1/${path}`, {
+    ...opts,
+    headers: { apikey: CONFIG.key, Authorization: `Bearer ${CONFIG.key}`,
+               "Content-Type": "application/json", Prefer: "return=representation", ...opts.headers }
+  });
+  if (!r.ok) throw new Error(r.status);
+  return r.status === 204 ? null : r.json();
+}
+const body = o => JSON.stringify(o);
+const val = s => (s || "").trim() || null;
+
+async function load() {
+  try {
+    gifts = await api("gifts?select=*&order=created_at.asc,id.asc");
+    $("err").hidden = true;
+    render();
+  } catch {
+    $("err").hidden = false;
+    $("err").textContent = "Impossible de charger la liste. Vérifiez l’URL et la clé Supabase dans index.html.";
+  }
+}
+
+function askName(force) {
+  if (me && !force) return true;
+  const n = (prompt("Votre prénom ?", me) || "").trim().slice(0, 40);
+  if (!n) return false;
+  me = n; store.set("gift_name", me); return true;
+}
+
+function formHtml(g = {}) {
+  return `<form class="f" id="f" data-id="${g.id ?? ""}">
+    <input name="name" placeholder="Nom du cadeau *" required maxlength="150" value="${esc(g.name)}">
+    <input name="url" placeholder="Lien (optionnel)" maxlength="500" value="${esc(g.url)}">
+    <div class="row"><input name="price" placeholder="Prix" maxlength="50" style="flex:1" value="${esc(g.price)}">
+    <input name="note" placeholder="Note" maxlength="200" style="flex:2" value="${esc(g.note)}"></div>
+    <div class="row"><button>${g.id ? "Enregistrer" : "Ajouter"}</button><button type="button" class="ghost" id="cancel">Annuler</button></div>
+  </form>`;
+}
+
+function render() {
+  $("bar").innerHTML = `<span>${me ? `Vous êtes <b>${esc(me)}</b> <button class="ghost" id="chg">changer</button>` : "Votre prénom vous sera demandé au premier clic."}</span>
+    ${mode === "add" ? "" : `<button id="addbtn">+ Ajouter</button>`}`;
+  $("form").innerHTML = mode === "add" ? formHtml() : "";
+  if (!gifts.length) { $("list").innerHTML = `<p class="empty">Aucune idée pour le moment.</p>`; return; }
+  $("list").innerHTML = gifts.map(g => {
+    if (mode === g.id) return formHtml(g);
+    const mine = g.taken_by && g.taken_by === me;
     const name = g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
     const meta = [g.price, g.note].filter(Boolean).map(esc).join(" · ");
-    return `<div class="item ${g.by ? "taken" : ""}"><div class="name">${name}</div>
-      ${meta ? `<div class="meta">${meta}</div>` : ""}${g.by ? `<div class="badge">✓ Pris par ${esc(g.by)}</div>` : ""}</div>`;
-  }).join("") : `<p class="empty">Aucune idée pour le moment.</p>`;
-}).catch(() => { $("list").innerHTML = `<p class="err">Impossible de charger cadeaux.txt (il doit être à côté de index.html).</p>`; });
+    const act = !g.taken_by ? `<button data-take="${g.id}">Je le prends</button>`
+      : mine ? `<button class="ghost" data-free="${g.id}">Annuler</button>` : "";
+    return `<div class="item ${g.taken_by ? "taken" : ""}">
+      <div class="info"><div class="name">${name}</div>${meta ? `<div class="meta">${meta}</div>` : ""}
+      ${g.taken_by ? `<div class="badge">✓ Pris par ${esc(g.taken_by)}</div>` : ""}</div>
+      <div class="tools">${act}<button class="icon" data-edit="${g.id}" title="Modifier">✎</button><button class="icon" data-del="${g.id}" title="Supprimer">🗑</button></div></div>`;
+  }).join("");
+}
+
+async function run(fn) {
+  try { await fn(); } catch { alert("Une erreur est survenue, réessayez."); }
+  load();
+}
+
+document.addEventListener("click", e => {
+  const t = e.target, d = t.dataset;
+  if (t.id === "addbtn") { mode = "add"; render(); }
+  else if (t.id === "cancel") { mode = null; render(); }
+  else if (t.id === "chg") { askName(true); render(); }
+  else if (d.edit) { mode = +d.edit; render(); }
+  else if (d.del) {
+    const g = gifts.find(x => x.id === +d.del);
+    if (confirm(`Supprimer « ${g.name} » ?`)) run(() => api(`gifts?id=eq.${g.id}`, { method: "DELETE" }));
+  } else if (d.take) {
+    if (!askName()) return;
+    run(async () => {
+      const res = await api(`gifts?id=eq.${d.take}&taken_by=is.null`, { method: "PATCH", body: body({ taken_by: me }) });
+      if (!res.length) alert("Oups, quelqu’un vient de le prendre !");
+    });
+  } else if (d.free) {
+    run(() => api(`gifts?id=eq.${d.free}&taken_by=eq.${encodeURIComponent(me)}`, { method: "PATCH", body: body({ taken_by: null }) }));
+  }
+});
+
+document.addEventListener("submit", e => {
+  if (e.target.id !== "f") return;
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target)), id = e.target.dataset.id;
+  const row = { name: f.name.trim(), url: val(f.url), price: val(f.price), note: val(f.note) };
+  mode = null;
+  run(() => id ? api(`gifts?id=eq.${id}`, { method: "PATCH", body: body(row) })
+               : api("gifts", { method: "POST", body: body(row) }));
+});
+
+load();
+setInterval(() => { if (mode === null) load(); }, CONFIG.refreshSeconds * 1000);
 </script>
 </body>
 </html>
