@@ -3,238 +3,314 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Listes de souhaits</title>
+<title>Wishlist</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎁</text></svg>">
 <style>
-:root{--bg:#fff;--text:#111;--muted:#80807b;--line:#e6e6e3;--btn:#111;--btn-text:#fff;--danger:#b42318}
-@media (prefers-color-scheme:dark){:root{--bg:#111;--text:#eee;--muted:#8d8d88;--line:#2b2b29;--btn:#eee;--btn-text:#111;--danger:#f97066}}
+:root{--bg:#f6f6f4;--panel:#fff;--text:#18181b;--muted:#71717a;--line:#e4e4e7;--acc:#2563eb;--ok:#15803d;--res:#b45309;--red:#dc2626}
+@media (prefers-color-scheme:dark){:root{--bg:#121214;--panel:#1c1c1f;--text:#f4f4f5;--muted:#a1a1aa;--line:#2e2e33;--acc:#60a5fa;--ok:#4ade80;--res:#fbbf24;--red:#f87171}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:560px;margin:0 auto;padding:40px 20px 80px}
-header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:28px}
-h1{margin:0;font-size:1.05rem;font-weight:600;letter-spacing:-.01em}
-h2{margin:0 0 4px;font-size:1.5rem;font-weight:600;letter-spacing:-.02em}
-.who{color:var(--muted);font-size:.9rem}
-nav{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:28px}
-nav a{color:var(--muted);text-decoration:none;padding:8px 0;margin-bottom:-1px;border-bottom:2px solid transparent;font-size:.95rem}
-nav a.on{color:var(--text);border-color:var(--text)}
-.lead{color:var(--muted);margin:0 0 24px;font-size:.95rem}
-ul{list-style:none;margin:0;padding:0}
-.item,.person{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
-.name{font-weight:500}
-.name a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
-.meta,.state{color:var(--muted);font-size:.88rem}
-.item.taken .name{color:var(--muted)}
-.tools{display:flex;gap:12px;align-items:center;flex-shrink:0}
-button{font:inherit;font-size:.9rem;cursor:pointer;border-radius:6px;border:1px solid var(--btn);background:var(--btn);color:var(--btn-text);padding:6px 14px}
-button.ghost{background:transparent;color:var(--text);border-color:var(--line)}
-button.link{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
-button.link.danger:hover{color:var(--danger)}
-button.link:hover{color:var(--text)}
-a.back{color:var(--muted);font-size:.9rem;text-decoration:none;display:inline-block;margin-bottom:16px}
-.person{text-decoration:none;color:inherit}
-.person:hover .name{text-decoration:underline}
-.pick{display:block;width:100%;text-align:left;padding:14px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--text);font-size:1.05rem}
-.pick:hover{padding-left:6px}
-form{display:grid;gap:8px;margin:0 0 20px}
-form .row{display:flex;gap:8px}
-input{font:inherit;font-size:.95rem;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);min-width:0;width:100%}
-input:focus{outline:2px solid var(--text);outline-offset:-1px}
-.empty{color:var(--muted);padding:32px 0;text-align:center}
-.err{color:var(--danger);margin:20px 0}
-h3{margin:28px 0 0;font-size:.8rem;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit}h1,h2,h3{margin:0}h2{font-size:1.3rem}h2 small{color:var(--muted);font-weight:400}
+#app{display:flex;min-height:100vh}
+.side{width:240px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.brand{font-weight:700;font-size:1.1rem}
+.me{display:flex;gap:10px;align-items:center}.me small{display:block;color:var(--muted)}
+nav{display:grid;gap:2px;flex:1;align-content:start}
+nav a{text-decoration:none;padding:8px 10px;border-radius:8px;color:var(--muted)}
+nav a:hover{background:var(--bg)}nav a.on{background:var(--bg);color:var(--text);font-weight:600}
+.gn{margin:14px 10px 4px;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.main{flex:1;min-width:0;max-width:1100px;padding:28px 32px 90px}
+.burger{display:none;margin-bottom:12px}
+.av{border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:600;flex-shrink:0}
+.btn{font:inherit;font-weight:600;cursor:pointer;background:var(--acc);color:#fff;border:1px solid var(--acc);border-radius:8px;padding:8px 14px}
+.btn.light{background:var(--panel);color:var(--text);border-color:var(--line)}.btn.red{color:var(--red)}
+.btn:disabled{opacity:.45;cursor:default}
+button.link{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;text-decoration:underline;padding:0}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0 12px;flex-wrap:wrap}.r{display:flex;gap:8px;flex-wrap:wrap}
+.hint,.note{color:var(--muted);font-size:.9rem;margin:4px 0}
+.empty{text-align:center;color:var(--muted);padding:48px 0}
+.ghead{display:flex;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.ghead img,.ghead .ph{width:84px;height:64px;border-radius:8px;object-fit:cover;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:1.8rem}
+.ghead p{margin:2px 0 0;color:var(--muted)}
+.pill,.b{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);color:var(--text)}
+.b.ok{color:var(--ok)}.b.res{color:var(--res)}.b.mine{background:var(--acc);color:#fff;border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;text-decoration:none}
+.card.sel{outline:2px solid var(--acc)}
+.thumb{position:relative;aspect-ratio:4/3;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:2.4rem}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.bs{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.cb{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}.cb h3{font-size:1rem;font-weight:600}
+.price{font-size:1.25rem;font-weight:700}
+.ext{color:var(--acc);font-size:.88rem;text-decoration:none}
+.acts{margin-top:auto;padding-top:8px;display:flex;gap:6px;flex-wrap:wrap}.acts .btn{padding:6px 10px;font-size:.88rem}
+.chk{display:flex;gap:6px;align-items:center;cursor:pointer;font-weight:600}
+.chips{display:flex;gap:8px;margin-bottom:16px}.chip{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:99px;padding:4px 14px}.chip.on{background:var(--text);color:var(--bg)}
+.stick{position:fixed;bottom:0;left:240px;right:0;padding:12px 32px;background:var(--panel);border-top:1px solid var(--line);text-align:right}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px;max-width:640px}.panel h2{margin-bottom:8px}
+.mem{list-style:none;padding:0;margin:0;display:grid;gap:8px}.mem li{display:flex;gap:10px;align-items:center}
+.code{font:700 1.2rem ui-monospace,monospace;letter-spacing:.1em}
+form.fm,.panel form,.auth form{display:grid;gap:10px}form .row{display:flex;gap:8px}
+input:not([type=checkbox]):not([type=file]){font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);min-width:0;width:100%}
+label.l{font-size:.85rem;color:var(--muted)}
+.imgfield{display:flex;gap:12px;align-items:center}.imgfield .preview img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.imgfield:not(.has) .preview,.imgfield:not(.has) [data-rmimg]{display:none}.imgbtns{display:flex;gap:10px;align-items:center}
+.auth{margin:10vh auto;max-width:360px;padding:0 20px;display:grid;gap:14px;width:100%}.auth .sw{color:var(--muted)}
+.ov{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.dlg{background:var(--panel);border-radius:14px;padding:18px;width:100%;max-width:460px;max-height:90vh;overflow:auto}.dlg .bar{margin-top:0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:.2s;z-index:60}#toast.show{opacity:1}
+@media (max-width:800px){.side{position:fixed;z-index:30;left:0;transform:translateX(-100%);transition:.2s}.side.open{transform:none;box-shadow:0 0 40px #0006}
+.burger{display:inline-block}.main{padding:16px 16px 90px}.stick{left:0;padding:12px 16px}}
 </style>
 </head>
 <body>
-<main>
-  <div id="app"><p class="empty">Chargement…</p></div>
-  <p class="err" id="err" hidden></p>
-</main>
-
+<div id="app"><p class="empty" style="width:100%">Chargement…</p></div>
+<div id="modal"></div><div id="toast"></div>
 <script>
-/* ============ CONFIGURATION ============ */
 const CONFIG = {
   url: "https://mnsiwrkeaqzpsdupqsuy.supabase.co",
   key: "sb_publishable_pWm5MPgS2J2iDDVO-epXWA_Z4YfyePC",
-  title: "Listes de souhaits",
-  refreshSeconds: 30
+  refresh: 60
 };
-/* ======================================= */
-
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } },
-                set: (k, v) => { try { localStorage.setItem(k, v) } catch {} },
-                del: k => { try { localStorage.removeItem(k) } catch {} } };
-
-let people = [], gifts = [], ready = false;
-let me = +store.get("gift_me") || 0;
-let mode = null;   // null | "add" | id d’une idée en cours de modification
-
-async function api(path, opts = {}) {
-  const r = await fetch(`${CONFIG.url}/rest/v1/${path}`, {
-    ...opts,
-    headers: { apikey: CONFIG.key, Authorization: `Bearer ${CONFIG.key}`,
-               "Content-Type": "application/json", Prefer: "return=representation", ...opts.headers }
-  });
-  if (!r.ok) { const e = new Error(r.status); e.status = r.status; throw e; }
-  return r.status === 204 ? null : r.json();
-}
-const body = o => JSON.stringify(o);
-const val = s => (s || "").trim() || null;
-const pname = id => people.find(p => p.id === id)?.name ?? "?";
+const ls = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} }, del: k => { try { localStorage.removeItem(k) } catch {} } };
+const eur = n => n == null ? "" : new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(n);
+const fdate = d => new Date(d + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
+const ERR = { name_taken:"Ce nom est déjà pris.", bad_credentials:"Nom ou mot de passe incorrect.", password_required:"Ce compte est protégé : entre son mot de passe.",
+  invalid_name:"Nom invalide.", group_not_found:"Code introuvable.", group_password_required:"Ce groupe demande un mot de passe.", bad_group_password:"Mot de passe du groupe incorrect.",
+  user_not_found:"Aucun compte avec ce nom.", group_finished:"Le groupe est terminé.", bad_password:"Mot de passe actuel incorrect.", password_too_short:"4 caractères minimum.", not_owner:"Réservé au créateur du groupe." };
 
-async function load() {
-  try {
-    [people, gifts] = await Promise.all([
-      api("people?select=*&order=name.asc"),
-      api("gifts?select=*&order=created_at.asc,id.asc")
-    ]);
-    ready = true;
-    $("err").hidden = true;
-    render();
-  } catch {
-    $("err").hidden = false;
-    $("err").textContent = "Impossible de charger les données. Vérifiez l’URL et la clé Supabase, et que setup.sql a bien été exécuté.";
-  }
+let token = ls.get("gift_token") || "", me = null, groups = [], cur = null, imp = [], sel = new Set(), filt = "mine", authTab = "login";
+
+async function rpc(fn, a = {}) {
+  const r = await fetch(`${CONFIG.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: CONFIG.key, Authorization: `Bearer ${CONFIG.key}`, "Content-Type": "application/json" }, body: JSON.stringify(a) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) { const e = new Error(j?.message || r.status); e.code = j?.message; throw e; }
+  return j;
 }
+const call = (fn, a = {}) => rpc(fn, { p_token: token, ...a });
+function toast(m) { const t = $("toast"); t.textContent = m; t.className = "show"; clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "", 3500); }
+function fail(e) { if (e.code === "auth") return logout(true); toast(ERR[e.code] || "Une erreur est survenue."); }
+function logout(silent) { if (!silent) call("api_logout").catch(() => {}); token = ""; me = null; ls.del("gift_token"); location.hash = ""; renderAuth(); }
+
+/* ---------- Images (redimensionnées dans le navigateur) ---------- */
+function resize(file, max, square) {
+  return new Promise((ok, ko) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(u);
+      let sw = img.width, sh = img.height, sx = 0, sy = 0;
+      if (square) { const s = Math.min(sw, sh); sx = (sw - s) / 2; sy = (sh - s) / 2; sw = sh = s; }
+      const k = Math.min(1, max / Math.max(sw, sh)), w = Math.round(sw * k), h = Math.round(sh * k);
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+      ok(c.toDataURL("image/jpeg", .78));
+    };
+    img.onerror = ko; img.src = u;
+  });
+}
+const imageField = (cur_, kind, label) => `<div class="imgfield ${cur_ ? "has" : ""}"><div class="preview">${cur_ ? `<img src="${esc(cur_)}" alt="">` : ""}</div>
+  <div class="imgbtns"><label class="btn light">${label}<input type="file" accept="image/*" data-img="${kind}" hidden></label><button type="button" class="link" data-rmimg="1">Retirer</button></div>
+  <input type="hidden" name="image" value="" data-dirty="0"></div>`;
+
+/* ---------- Petits composants ---------- */
+const hue = s => [...s].reduce((a, c) => a + c.charCodeAt(0), 0) * 37 % 360;
+const av = (u, n) => u.avatar ? `<img class="av" style="width:${n}px;height:${n}px" src="${esc(u.avatar)}" alt="">`
+  : `<span class="av" style="width:${n}px;height:${n}px;font-size:${n * .45}px;background:hsl(${hue(u.name)} 50% 42%)">${esc(u.name[0].toUpperCase())}</span>`;
+const nm = id => cur.members.find(m => m.id === id)?.name || "?";
+const ghead = () => { const g = cur.group; return `<div class="ghead">${g.image ? `<img src="${esc(g.image)}" alt="">` : `<div class="ph">🎁</div>`}<div><h1>${esc(g.name)}</h1>
+  <p>${plural(g.member_count, "membre")} · ${g.finished ? `<span class="pill">Terminé</span>` : g.ends_on ? `jusqu’au ${fdate(g.ends_on)}` : "sans date limite"}</p></div></div>`; };
+function card(it, acts = "", badges = "") {
+  const u = it.url && /^https?:\/\//i.test(it.url) ? it.url : "";
+  return `<article class="card ${it.sel ? "sel" : ""}"><div class="thumb">${it.image ? `<img src="${esc(it.image)}" alt="">` : "🎁"}<div class="bs">${badges}</div></div><div class="cb">
+    <h3>${esc(it.name)}</h3>${it.price != null ? `<div class="price">${eur(it.price)}</div>` : ""}${it.note ? `<p class="note">${esc(it.note)}</p>` : ""}
+    ${u ? `<a class="ext" href="${esc(u)}" target="_blank" rel="noopener">Voir le produit ↗</a>` : ""}<div class="acts">${acts}</div></div></article>`;
+}
+function stat(it) {
+  const g = cur.group;
+  if (it.taken_by) return `<span class="b ${it.taken_by === me.id ? "mine" : "res"}">Réservé ${it.taken_by === me.id ? "par toi" : "par " + esc(nm(it.taken_by))}</span>`;
+  return it.owner_id !== me.id || g.finished ? `<span class="b ${g.finished ? "" : "ok"}">${g.finished ? "Non réservé" : "Disponible"}</span>` : "";
+}
+const takeActs = it => cur.group.finished ? "" : it.taken_by === me.id ? `<button class="btn light" data-act="free" data-id="${it.id}">Annuler ma réservation</button>` : it.taken_by ? "" : `<button class="btn" data-act="take" data-id="${it.id}">Réserver</button>`;
 
 /* ---------- Vues ---------- */
-function loginView() {
-  return `<h2>Qui es-tu ?</h2>
-    <p class="lead">${people.length ? "Choisis ton prénom pour accéder à ta liste." : "Personne n’est encore inscrit. Commence par créer ton prénom."}</p>
-    <div>${people.map(p => `<button class="pick" data-me="${p.id}">${esc(p.name)}</button>`).join("")}</div>
-    <form id="newp" style="margin-top:28px">
-      <div class="row"><input name="n" placeholder="${people.length ? "Pas dans la liste ? Ton prénom" : "Ton prénom"}" maxlength="40" required><button>Créer</button></div>
-    </form>`;
+const groupsView = () => `<div class="bar"><h2>Mes groupes</h2><div class="r"><button class="btn light" data-act="join">Rejoindre avec un code</button><button class="btn" data-act="new-group">+ Créer un groupe</button></div></div>` +
+  (groups.length ? `<div class="grid">${groups.map(g => `<a class="card" href="#g/${g.id}"><div class="thumb">${g.image ? `<img src="${esc(g.image)}" alt="">` : "🎁"}${g.finished ? `<div class="bs"><span class="b">Terminé</span></div>` : ""}</div>
+    <div class="cb"><h3>${esc(g.name)}${g.has_password ? " 🔒" : ""}</h3><p class="note">${plural(g.member_count, "membre")} · ${plural(g.item_count, "produit")}</p>${g.ends_on && !g.finished ? `<p class="note">Jusqu’au ${fdate(g.ends_on)}</p>` : ""}</div></a>`).join("")}</div>`
+  : `<p class="empty">Tu n’as pas encore de groupe. Crée-en un ou rejoins-en un avec un code.</p>`);
+
+const mineView = () => { const its = cur.items.filter(i => i.owner_id === me.id);
+  return ghead() + `<div class="bar"><h2>Ma liste <small>${its.length}</small></h2><button class="btn" data-act="item-new">+ Ajouter un produit</button></div>
+  <p class="hint">${cur.group.finished ? "Le groupe est terminé : les réservations sont visibles." : "Tu ne verras pas qui réserve tes cadeaux avant la fin du groupe."}</p>` +
+  (its.length ? `<div class="grid">${its.map(i => card(i, `<button class="btn light" data-act="item-edit" data-id="${i.id}">Modifier</button><button class="btn light red" data-act="item-del" data-id="${i.id}">Supprimer</button>`, stat(i))).join("")}</div>`
+    : `<p class="empty">Ta liste est vide. Ajoute un produit, ou importe-en depuis un autre groupe.</p>`); };
+
+const membersView = () => ghead() + `<div class="bar"><h2>Les membres</h2></div><div class="grid">${cur.members.filter(m => m.id !== me.id).map(m => `<a class="card" href="#g/${cur.group.id}/m/${m.id}">
+  <div class="cb" style="flex-direction:row;align-items:center;gap:12px">${av(m, 44)}<div><h3>${esc(m.name)}</h3><p class="note">${plural(cur.items.filter(i => i.owner_id === m.id).length, "produit")}</p></div></div></a>`).join("") || `<p class="empty">Tu es seul dans ce groupe pour l’instant.</p>`}</div>`;
+
+function memberView(uid) {
+  const m = cur.members.find(x => x.id === uid); if (!m || m.id === me.id) return membersView();
+  const its = cur.items.filter(i => i.owner_id === uid);
+  return ghead() + `<div class="bar"><h2>Liste de ${esc(m.name)}</h2><a href="#g/${cur.group.id}/m">← Les membres</a></div>` +
+    (its.length ? `<div class="grid">${its.map(i => card(i, takeActs(i), stat(i))).join("")}</div>` : `<p class="empty">${esc(m.name)} n’a encore rien ajouté.</p>`);
 }
 
-function giftForm(g = {}) {
-  return `<form id="f" data-id="${g.id ?? ""}">
-    <input name="name" placeholder="Ce que tu aimerais *" required maxlength="150" value="${esc(g.name)}">
-    <input name="url" placeholder="Lien (optionnel)" maxlength="500" value="${esc(g.url)}">
-    <div class="row"><input name="price" placeholder="Prix" maxlength="50" style="flex:1" value="${esc(g.price)}">
-    <input name="note" placeholder="Taille, couleur…" maxlength="200" style="flex:2" value="${esc(g.note)}"></div>
-    <div class="row"><button>${g.id ? "Enregistrer" : "Ajouter"}</button><button type="button" class="ghost" data-cancel="1">Annuler</button></div>
-  </form>`;
+function importView() {
+  const list = imp.filter(i => filt === "all" || i.is_mine);
+  return ghead() + `<div class="bar"><h2>Importer depuis mes autres groupes</h2></div>
+  <div class="chips"><button class="chip ${filt === "mine" ? "on" : ""}" data-act="filt" data-v="mine">Mes produits</button><button class="chip ${filt === "all" ? "on" : ""}" data-act="filt" data-v="all">Tous les produits</button></div>` +
+  (list.length ? `<div class="grid">${list.map(i => card({ ...i, sel: sel.has(i.id) }, `<label class="chk"><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? "checked" : ""}> Importer</label>`,
+    `<span class="b">${esc(i.group_name)}</span>${i.is_mine ? "" : `<span class="b">de ${esc(i.owner_name)}</span>`}${i.finished ? `<span class="b ${i.taken_by_name ? "res" : ""}">${i.taken_by_name ? "Réservé par " + esc(i.taken_by_name) : "Non réservé"}</span>` : ""}`)).join("")}</div>
+    <div class="stick"><button class="btn" data-act="do-import" ${sel.size ? "" : "disabled"}>Importer ${plural(sel.size, "produit")} dans ma liste</button></div>`
+    : `<p class="empty">Aucun produit dans tes autres groupes.</p>`);
 }
 
-const nameHtml = g => g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
-const metaHtml = g => { const m = [g.price, g.note].filter(Boolean).map(esc).join(" · "); return m ? `<div class="meta">${m}</div>` : ""; };
-
-// Ma liste : jamais d’information sur qui a pris quoi
-function mineView() {
-  const mine = gifts.filter(g => g.owner === me);
-  return `<h2>Ma liste</h2>
-    <p class="lead">Ce que tu aimerais recevoir. Tu ne verras pas si quelqu’un l’a pris, pour garder la surprise.</p>
-    ${mode === "add" ? giftForm() : `<form><button data-add="1" style="justify-self:start">+ Ajouter une idée</button></form>`}
-    ${mine.length ? `<ul>${mine.map(g => mode === g.id ? `<li>${giftForm(g)}</li>` : `
-      <li class="item"><div><div class="name">${nameHtml(g)}</div>${metaHtml(g)}</div>
-      <div class="tools"><button class="link" data-edit="${g.id}">Modifier</button><button class="link danger" data-del="${g.id}">Supprimer</button></div></li>`).join("")}</ul>`
-      : `<p class="empty">Ta liste est vide.</p>`}`;
+function settingsView() {
+  const g = cur.group, own = g.is_owner;
+  return ghead() + `<div class="panel"><h2>Inviter des personnes</h2><p>Code du groupe : <span class="code">${esc(g.code)}</span> <button class="btn light" data-act="copy" data-v="${esc(g.code)}">Copier</button></p>
+    <p class="hint">${g.has_password ? "Un mot de passe est demandé pour rejoindre." : "Aucun mot de passe : toute personne ayant le code peut rejoindre."}</p>
+    ${own ? `<form data-form="member"><div class="row"><input name="name" placeholder="Ajouter quelqu’un par son nom de compte" required><button class="btn">Ajouter</button></div></form>` : ""}</div>
+    <div class="panel"><h2>Membres (${cur.members.length})</h2><ul class="mem">${cur.members.map(m => `<li>${av(m, 32)} ${esc(m.name)} ${m.is_owner ? `<span class="pill">Créateur</span>` : ""}</li>`).join("")}</ul></div>` +
+    (own ? `<div class="panel"><h2>Informations du groupe</h2><form data-form="group-edit"><input name="name" value="${esc(g.name)}" required maxlength="60">
+      ${imageField(g.image, "group", "Changer l’image")}<label class="l">Date limite (facultatif) — les réservations deviennent visibles ce jour-là</label><input type="date" name="ends" value="${g.ends_on || ""}">
+      <label class="l">${g.has_password ? "Nouveau mot de passe d’accès (vide = inchangé)" : "Mot de passe pour rejoindre (facultatif)"}</label><input type="password" name="password" autocomplete="new-password">
+      ${g.has_password ? `<label class="l"><input type="checkbox" name="nopw"> Retirer le mot de passe</label>` : ""}<button class="btn">Enregistrer</button></form></div>` : "");
 }
 
-function othersView() {
-  const others = people.filter(p => p.id !== me);
-  return `<h2>Les autres</h2>
-    <p class="lead">Choisis une personne pour voir ses idées et réserver un cadeau.</p>
-    ${others.length ? `<div>${others.map(p => {
-      const gs = gifts.filter(g => g.owner === p.id), free = gs.filter(g => !g.taken_by).length;
-      return `<a class="person" href="#p${p.id}"><span class="name">${esc(p.name)}</span><span class="state">${gs.length ? `${plural(gs.length, "idée")} · ${free} disponible${free > 1 ? "s" : ""}` : "rien pour l’instant"}</span></a>`;
-    }).join("")}</div>` : `<p class="empty">Personne d’autre n’est encore inscrit.</p>`}`;
+const accountView = () => `<div class="bar"><h2>Mon compte</h2></div>
+  <div class="panel"><h2>Profil</h2><form data-form="profile"><input name="name" value="${esc(me.name)}" required maxlength="40">${imageField(me.avatar, "avatar", "Changer ma photo")}<button class="btn">Enregistrer</button></form></div>
+  <div class="panel"><h2>${me.has_password ? "Modifier ou retirer le mot de passe" : "Ajouter un mot de passe"}</h2>
+    <p class="hint">${me.has_password ? "Laisse le nouveau mot de passe vide pour le retirer." : "Sans mot de passe, n’importe qui connaissant ton nom peut se connecter à ton compte."}</p>
+    <form data-form="password">${me.has_password ? `<input type="password" name="current" placeholder="Mot de passe actuel" autocomplete="current-password" required>` : ""}
+    <input type="password" name="new" placeholder="Nouveau mot de passe (4 caractères min.)" autocomplete="new-password" ${me.has_password ? "" : "required"}><button class="btn">${me.has_password ? "Valider" : "Ajouter le mot de passe"}</button></form></div>
+  <div class="panel"><button class="btn light red" data-act="logout">Se déconnecter</button></div>`;
+
+function renderAuth() {
+  const lg = authTab === "login";
+  $("app").innerHTML = `<div class="auth"><div class="brand">🎁 Wishlist</div><h1>${lg ? "Connexion" : "Créer un compte"}</h1>
+    <form data-form="${authTab}"><input name="name" placeholder="Ton nom ou pseudo" required maxlength="40" autocomplete="username">
+    <input name="password" type="password" placeholder="Mot de passe${lg ? " (si tu en as un)" : " (facultatif)"}" autocomplete="${lg ? "current-password" : "new-password"}">
+    ${lg ? "" : imageField(null, "avatar", "📷 Photo de profil")}<button class="btn">${lg ? "Se connecter" : "Créer mon compte"}</button></form>
+    <p class="sw">${lg ? `Pas encore de compte ? <button class="link" data-act="tab" data-v="signup">Créer un compte</button>` : `Déjà inscrit ? <button class="link" data-act="tab" data-v="login">Se connecter</button>`}</p></div>`;
 }
 
-function personView(id) {
-  const p = people.find(x => x.id === id);
-  if (!p || p.id === me) return othersView();
-  const gs = gifts.filter(g => g.owner === id);
-  return `<a class="back" href="#autres">← Les autres</a>
-    <h2>Liste de ${esc(p.name)}</h2>
-    <p class="lead">Réserve ce que tu comptes offrir pour éviter les doublons.</p>
-    ${gs.length ? `<ul>${gs.map(g => {
-      const act = !g.taken_by ? `<button data-take="${g.id}">Je le prends</button>`
-        : g.taken_by === me ? `<span class="state">Pris par toi</span><button class="link" data-free="${g.id}">Annuler</button>`
-        : `<span class="state">Pris par ${esc(pname(g.taken_by))}</span>`;
-      return `<li class="item ${g.taken_by ? "taken" : ""}"><div><div class="name">${nameHtml(g)}</div>${metaHtml(g)}</div><div class="tools">${act}</div></li>`;
-    }).join("")}</ul>` : `<p class="empty">${esc(p.name)} n’a encore rien ajouté.</p>`}`;
+/* ---------- Modales ---------- */
+const modal = (t, h) => { $("modal").innerHTML = `<div class="ov" data-act="ovclose"><div class="dlg"><div class="bar"><h2>${t}</h2><button class="link" data-act="close">✕</button></div>${h}</div></div>`; };
+const closeModal = () => { $("modal").innerHTML = ""; };
+const itemForm = (it = {}) => modal(it.id ? "Modifier le produit" : "Nouveau produit", `<form class="fm" data-form="item" data-id="${it.id || ""}">
+  <input name="name" placeholder="Nom du produit *" required maxlength="150" value="${esc(it.name)}">
+  <div class="row"><input name="price" inputmode="decimal" placeholder="Prix en € (ex. 29,99)" value="${it.price != null ? String(it.price).replace(".", ",") : ""}"><input name="url" placeholder="Lien (https://…)" value="${esc(it.url)}"></div>
+  <input name="note" placeholder="Taille, couleur, précisions…" maxlength="200" value="${esc(it.note)}">${imageField(it.image, "item", "📷 Photo du produit")}<button class="btn">${it.id ? "Enregistrer" : "Ajouter à ma liste"}</button></form>`);
+const groupForm = () => modal("Créer un groupe", `<form class="fm" data-form="group-new"><input name="name" placeholder="Nom du groupe (ex. Noël 2026) *" required maxlength="60">${imageField(null, "group", "📷 Image du groupe")}
+  <label class="l">Date limite (facultatif) — les réservations deviennent visibles ce jour-là</label><input type="date" name="ends">
+  <input type="password" name="password" placeholder="Mot de passe pour rejoindre (facultatif)" autocomplete="new-password">
+  <input name="members" placeholder="Ajouter des personnes : noms de compte séparés par des virgules"><button class="btn">Créer le groupe</button></form>`);
+const joinForm = () => modal("Rejoindre un groupe", `<form class="fm" data-form="join"><input name="code" placeholder="Code du groupe" required maxlength="10" style="text-transform:uppercase">
+  <input type="password" name="password" placeholder="Mot de passe du groupe (s’il y en a un)"><button class="btn">Rejoindre</button></form>`);
+
+/* ---------- Routage ---------- */
+const parts = () => (location.hash.slice(1) || "groups").split("/");
+function draw() {
+  if (!me) return renderAuth();
+  const [a, id, sub, uid] = parts();
+  let body;
+  if (a === "account") body = accountView();
+  else if (a === "g" && cur) body = sub === "m" ? (uid ? memberView(uid) : membersView()) : sub === "import" ? importView() : sub === "settings" ? settingsView() : mineView();
+  else body = groupsView();
+  const g = a === "g" && cur ? cur.group : null, L = (h, t, on) => `<a href="#${h}" class="${on ? "on" : ""}">${t}</a>`;
+  $("app").innerHTML = `<aside class="side" id="side"><div class="brand">🎁 Wishlist</div><div class="me">${av(me, 36)}<div><b>${esc(me.name)}</b><small>Connecté</small></div></div>
+    <nav>${L("groups", "Mes groupes", a !== "g" && a !== "account")}${g ? `<div class="gn">${esc(g.name)}</div>${L(`g/${id}`, "Ma liste", !sub)}${L(`g/${id}/m`, "Les membres", sub === "m")}${L(`g/${id}/import`, "Importer", sub === "import")}${L(`g/${id}/settings`, "Réglages du groupe", sub === "settings")}` : ""}${L("account", "Mon compte", a === "account")}</nav>
+    <button class="btn light" data-act="logout">Se déconnecter</button></aside><main class="main"><button class="btn light burger" data-act="menu">☰ Menu</button>${body}</main>`;
+}
+async function router() {
+  if (!me) return renderAuth();
+  const [a, id, sub] = parts();
+  try {
+    if (a === "g") { cur = await call("api_group", { p_group_id: id }); if (sub === "import") imp = await call("api_importable", { p_group_id: id }); }
+    else if (a === "account") me = await call("api_me");
+    else groups = await call("api_my_groups");
+  } catch (e) { if (e.code === "not_member" || e.message?.includes("uuid")) { location.hash = "groups"; return; } return fail(e); }
+  draw();
 }
 
-function takenView() {
-  const mine = gifts.filter(g => g.taken_by === me);
-  const owners = [...new Set(mine.map(g => g.owner))];
-  return `<h2>Mes réservations</h2>
-    <p class="lead">Les cadeaux que tu as prévu d’offrir.</p>
-    ${owners.length ? owners.map(o => `<h3>Pour ${esc(pname(o))}</h3><ul>${mine.filter(g => g.owner === o).map(g => `
-      <li class="item"><div><div class="name">${nameHtml(g)}</div>${metaHtml(g)}</div>
-      <div class="tools"><button class="link" data-free="${g.id}">Annuler</button></div></li>`).join("")}</ul>`).join("")
-      : `<p class="empty">Tu n’as rien réservé pour l’instant.</p>`}`;
-}
-
-function render() {
-  const app = $("app");
-  if (!ready) return;
-  if (!people.some(p => p.id === me)) { app.innerHTML = loginView(); return; }
-  const r = location.hash.slice(1) || "ma-liste";
-  const pm = r.match(/^p(\d+)$/);
-  const tab = r === "achats" ? "achats" : (r === "autres" || pm) ? "autres" : "ma-liste";
-  const content = tab === "achats" ? takenView() : pm ? personView(+pm[1]) : tab === "autres" ? othersView() : mineView();
-  app.innerHTML = `<header><h1>${esc(CONFIG.title)}</h1>
-      <span class="who">${esc(pname(me))} · <button class="link" data-logout="1">changer</button></span></header>
-    <nav><a href="#ma-liste" class="${tab === "ma-liste" ? "on" : ""}">Ma liste</a>
-      <a href="#autres" class="${tab === "autres" ? "on" : ""}">Les autres</a>
-      <a href="#achats" class="${tab === "achats" ? "on" : ""}">Mes réservations</a></nav>
-    ${content}`;
-}
-
-/* ---------- Actions ---------- */
-async function run(fn) {
-  try { await fn(); } catch (e) { alert(e.status === 409 ? "Ce prénom existe déjà : choisis-le dans la liste." : "Une erreur est survenue, réessaie."); }
-  load();
-}
-
-document.addEventListener("click", e => {
-  const d = e.target.dataset;
-  if (d.me) { me = +d.me; store.set("gift_me", me); location.hash = "ma-liste"; render(); }
-  else if (d.logout) { me = 0; store.del("gift_me"); mode = null; render(); }
-  else if (d.add) { e.preventDefault(); mode = "add"; render(); }
-  else if (d.cancel) { mode = null; render(); }
-  else if (d.edit) { mode = +d.edit; render(); }
-  else if (d.del) {
-    const g = gifts.find(x => x.id === +d.del);
-    if (confirm(`Supprimer « ${g.name} » ?`)) run(() => api(`gifts?id=eq.${g.id}&owner=eq.${me}`, { method: "DELETE" }));
-  } else if (d.take) {
-    run(async () => {
-      const res = await api(`gifts?id=eq.${d.take}&taken_by=is.null`, { method: "PATCH", body: body({ taken_by: me }) });
-      if (!res.length) alert("Quelqu’un vient de le prendre !");
-    });
-  } else if (d.free) {
-    run(() => api(`gifts?id=eq.${d.free}&taken_by=eq.${me}`, { method: "PATCH", body: body({ taken_by: null }) }));
-  }
+/* ---------- Événements ---------- */
+document.addEventListener("change", async e => {
+  const t = e.target; if (!t.dataset.img) return;
+  const f = t.files[0]; if (!f) return;
+  try {
+    const url = await resize(f, t.dataset.img === "avatar" ? 128 : t.dataset.img === "group" ? 480 : 360, t.dataset.img === "avatar");
+    const box = t.closest(".imgfield"), h = box.querySelector("input[type=hidden]");
+    h.value = url; h.dataset.dirty = "1"; box.querySelector(".preview").innerHTML = `<img src="${url}" alt="">`; box.classList.add("has");
+  } catch { toast("Image illisible."); }
 });
 
-document.addEventListener("submit", e => {
+document.addEventListener("click", async e => {
+  const rm = e.target.closest("[data-rmimg]");
+  if (rm) { const box = rm.closest(".imgfield"), h = box.querySelector("input[type=hidden]"); h.value = ""; h.dataset.dirty = "1"; box.querySelector(".preview").innerHTML = ""; box.classList.remove("has"); return; }
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, id = b.dataset.id;
+  try {
+    if (a === "ovclose") { if (e.target === b) closeModal(); }
+    else if (a === "close") closeModal();
+    else if (a === "logout") logout();
+    else if (a === "menu") $("side").classList.toggle("open");
+    else if (a === "tab") { authTab = b.dataset.v; renderAuth(); }
+    else if (a === "new-group") groupForm();
+    else if (a === "join") joinForm();
+    else if (a === "item-new") itemForm();
+    else if (a === "item-edit") itemForm(cur.items.find(i => i.id === id));
+    else if (a === "item-del") { if (confirm("Supprimer ce produit ?")) { await call("api_delete_item", { p_item_id: id }); await router(); } }
+    else if (a === "take") { if (!await call("api_take", { p_item_id: id, p_take: true })) toast("Quelqu’un vient de le réserver."); await router(); }
+    else if (a === "free") { await call("api_take", { p_item_id: id, p_take: false }); await router(); }
+    else if (a === "filt") { filt = b.dataset.v; draw(); }
+    else if (a === "sel") { b.checked ? sel.add(id) : sel.delete(id); draw(); }
+    else if (a === "do-import") { const n = await call("api_import_items", { p_group_id: cur.group.id, p_item_ids: [...sel] }); sel.clear(); toast(`${plural(n, "produit")} importé${n > 1 ? "s" : ""}`); location.hash = `g/${cur.group.id}`; }
+    else if (a === "copy") { navigator.clipboard?.writeText(b.dataset.v); toast("Code copié"); }
+  } catch (err) { fail(err); }
+});
+
+document.addEventListener("submit", async e => {
+  const f = e.target, k = f.dataset.form; if (!k) return;
   e.preventDefault();
-  const form = e.target, f = Object.fromEntries(new FormData(form));
-  if (form.id === "newp") {
-    const n = f.n.trim();
-    run(async () => {
-      const [p] = await api("people", { method: "POST", body: body({ name: n }) });
-      me = p.id; store.set("gift_me", me); location.hash = "ma-liste";
-    });
-  } else if (form.id === "f") {
-    const id = form.dataset.id;
-    const row = { name: f.name.trim(), url: val(f.url), price: val(f.price), note: val(f.note) };
-    mode = null;
-    run(() => id ? api(`gifts?id=eq.${id}&owner=eq.${me}`, { method: "PATCH", body: body(row) })
-                 : api("gifts", { method: "POST", body: body({ ...row, owner: me }) }));
-  }
+  const d = Object.fromEntries(new FormData(f)), im = f.querySelector("input[name=image]");
+  const img = im && im.dataset.dirty === "1" ? im.value : undefined;
+  try {
+    if (k === "login" || k === "signup") {
+      const r = await rpc(k === "login" ? "api_login" : "api_signup", { p_name: d.name, p_password: d.password || null, ...(k === "signup" && img ? { p_avatar: img } : {}) });
+      token = r.token; ls.set("gift_token", token); me = r.me; location.hash = "groups"; await router();
+    } else if (k === "item") {
+      const p = parseFloat(String(d.price).replace(",", "."));
+      await call("api_save_item", { p_group_id: cur.group.id, p_item_id: f.dataset.id || null, p_name: d.name, p_url: d.url || null, p_price: isNaN(p) ? null : p, p_note: d.note || null, ...(img !== undefined ? { p_image: img } : {}) });
+      closeModal(); await router();
+    } else if (k === "group-new") {
+      const r = await call("api_create_group", { p_name: d.name, p_ends_on: d.ends || null, p_password: d.password || null, p_members: (d.members || "").split(",").map(s => s.trim()).filter(Boolean), ...(img ? { p_image: img } : {}) });
+      closeModal(); if (r.not_found.length) toast("Comptes introuvables : " + r.not_found.join(", ")); location.hash = `g/${r.id}`;
+    } else if (k === "join") {
+      const r = await call("api_join_group", { p_code: d.code, p_password: d.password || null }); closeModal(); location.hash = `g/${r.id}`;
+    } else if (k === "group-edit") {
+      const patch = { name: d.name, ends_on: d.ends || null };
+      if (img !== undefined) patch.image = img;
+      if (d.nopw) patch.password = ""; else if (d.password) patch.password = d.password;
+      await call("api_update_group", { p_group_id: cur.group.id, p_patch: patch }); toast("Enregistré"); await router();
+    } else if (k === "member") {
+      const r = await call("api_add_member", { p_group_id: cur.group.id, p_name: d.name }); toast(`${r.name} a été ajouté(e)`); await router();
+    } else if (k === "profile") {
+      me = await call("api_profile", { p_name: d.name, ...(img !== undefined ? { p_avatar: img } : {}) }); toast("Profil mis à jour"); draw();
+    } else if (k === "password") {
+      await call("api_password", { p_current: d.current || null, p_new: d.new || null }); me = await call("api_me"); toast("Mot de passe mis à jour"); draw();
+    }
+  } catch (err) { fail(err); }
 });
 
-addEventListener("hashchange", () => { mode = null; render(); window.scrollTo(0, 0); });
-document.title = CONFIG.title;
-load();
-setInterval(() => { if (mode === null && !document.querySelector("input:focus")) load(); }, CONFIG.refreshSeconds * 1000);
+addEventListener("hashchange", () => { sel.clear(); closeModal(); window.scrollTo(0, 0); router(); });
+addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+(async () => {
+  if (token) { try { me = await call("api_me"); } catch { token = ""; ls.del("gift_token"); } }
+  router();
+})();
+setInterval(() => { if (me && !$("modal").innerHTML && /^#g\/[^/]+(\/(m.*|import)?)?$/.test(location.hash)) router(); }, CONFIG.refresh * 1000);
 </script>
 </body>
 </html>
