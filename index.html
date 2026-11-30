@@ -59,6 +59,13 @@ label.l{font-size:.85rem;color:var(--muted)}
 .ov{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .dlg{background:var(--panel);border-radius:14px;padding:18px;width:100%;max-width:460px;max-height:90vh;overflow:auto}.dlg .bar{margin-top:0}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:.2s;z-index:60}#toast.show{opacity:1}
+[hidden]{display:none!important}
+.t1{display:block;padding:6px 10px 6px 14px;font-size:.92rem}.t1.cur{font-weight:600;color:var(--text)}
+.t2{margin:2px 0 6px 20px;padding-left:8px;border-left:2px solid var(--line);display:grid;gap:1px}.t2 a{padding:5px 10px;font-size:.88rem}
+.bottom{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.acct{display:flex;gap:10px;align-items:center;text-decoration:none;padding:8px;border-radius:10px;border:1px solid var(--line)}.acct:hover,.acct.on{background:var(--bg)}.acct small{display:block;color:var(--muted)}.acct .gear{margin-left:auto}
+.search{max-width:320px;margin-bottom:14px}
+.ulist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:2px;max-height:320px;overflow:auto}.ulist li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.ulist .btn{margin-left:auto;padding:4px 12px}
 @media (max-width:800px){.side{position:fixed;z-index:30;left:0;transform:translateX(-100%);transition:.2s}.side.open{transform:none;box-shadow:0 0 40px #0006}
 .burger{display:inline-block}.main{padding:16px 16px 90px}.stick{left:0;padding:12px 16px}}
 </style>
@@ -82,7 +89,7 @@ const ERR = { name_taken:"Ce nom est déjà pris.", bad_credentials:"Nom ou mot 
   invalid_name:"Nom invalide.", group_not_found:"Code introuvable.", group_password_required:"Ce groupe demande un mot de passe.", bad_group_password:"Mot de passe du groupe incorrect.",
   user_not_found:"Aucun compte avec ce nom.", group_finished:"Le groupe est terminé.", bad_password:"Mot de passe actuel incorrect.", password_too_short:"4 caractères minimum.", not_owner:"Réservé au créateur du groupe." };
 
-let token = ls.get("gift_token") || "", me = null, groups = [], cur = null, imp = [], sel = new Set(), filt = "mine", authTab = "login";
+let token = ls.get("gift_token") || "", me = null, groups = [], cur = null, imp = [], sel = new Set(), filt = "mine", authTab = "login", browse = [], users = [];
 
 async function rpc(fn, a = {}) {
   const r = await fetch(`${CONFIG.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: CONFIG.key, Authorization: `Bearer ${CONFIG.key}`, "Content-Type": "application/json" }, body: JSON.stringify(a) });
@@ -119,12 +126,13 @@ const imageField = (cur_, kind, label) => `<div class="imgfield ${cur_ ? "has" :
 const hue = s => [...s].reduce((a, c) => a + c.charCodeAt(0), 0) * 37 % 360;
 const av = (u, n) => u.avatar ? `<img class="av" style="width:${n}px;height:${n}px" src="${esc(u.avatar)}" alt="">`
   : `<span class="av" style="width:${n}px;height:${n}px;font-size:${n * .45}px;background:hsl(${hue(u.name)} 50% 42%)">${esc(u.name[0].toUpperCase())}</span>`;
+const searchBox = n => n > 3 ? `<input class="search" data-filter=".card[data-n]" placeholder="Rechercher un produit…">` : "";
 const nm = id => cur.members.find(m => m.id === id)?.name || "?";
 const ghead = () => { const g = cur.group; return `<div class="ghead">${g.image ? `<img src="${esc(g.image)}" alt="">` : `<div class="ph">🎁</div>`}<div><h1>${esc(g.name)}</h1>
   <p>${plural(g.member_count, "membre")} · ${g.finished ? `<span class="pill">Terminé</span>` : g.ends_on ? `jusqu’au ${fdate(g.ends_on)}` : "sans date limite"}</p></div></div>`; };
 function card(it, acts = "", badges = "") {
   const u = it.url && /^https?:\/\//i.test(it.url) ? it.url : "";
-  return `<article class="card ${it.sel ? "sel" : ""}"><div class="thumb">${it.image ? `<img src="${esc(it.image)}" alt="">` : "🎁"}<div class="bs">${badges}</div></div><div class="cb">
+  return `<article class="card ${it.sel ? "sel" : ""}" data-n="${esc((it.name || "").toLowerCase())}"><div class="thumb">${it.image ? `<img src="${esc(it.image)}" alt="">` : "🎁"}<div class="bs">${badges}</div></div><div class="cb">
     <h3>${esc(it.name)}</h3>${it.price != null ? `<div class="price">${eur(it.price)}</div>` : ""}${it.note ? `<p class="note">${esc(it.note)}</p>` : ""}
     ${u ? `<a class="ext" href="${esc(u)}" target="_blank" rel="noopener">Voir le produit ↗</a>` : ""}<div class="acts">${acts}</div></div></article>`;
 }
@@ -136,15 +144,15 @@ function stat(it) {
 const takeActs = it => cur.group.finished ? "" : it.taken_by === me.id ? `<button class="btn light" data-act="free" data-id="${it.id}">Annuler ma réservation</button>` : it.taken_by ? "" : `<button class="btn" data-act="take" data-id="${it.id}">Réserver</button>`;
 
 /* ---------- Vues ---------- */
-const groupsView = () => `<div class="bar"><h2>Mes groupes</h2><div class="r"><button class="btn light" data-act="join">Rejoindre avec un code</button><button class="btn" data-act="new-group">+ Créer un groupe</button></div></div>` +
+const groupsView = () => `<div class="bar"><h2>Mes groupes</h2><div class="r"><a class="btn light" href="#join" style="text-decoration:none">Rejoindre un groupe</a><button class="btn" data-act="new-group">+ Créer un groupe</button></div></div>` +
   (groups.length ? `<div class="grid">${groups.map(g => `<a class="card" href="#g/${g.id}"><div class="thumb">${g.image ? `<img src="${esc(g.image)}" alt="">` : "🎁"}${g.finished ? `<div class="bs"><span class="b">Terminé</span></div>` : ""}</div>
     <div class="cb"><h3>${esc(g.name)}${g.has_password ? " 🔒" : ""}</h3><p class="note">${plural(g.member_count, "membre")} · ${plural(g.item_count, "produit")}</p>${g.ends_on && !g.finished ? `<p class="note">Jusqu’au ${fdate(g.ends_on)}</p>` : ""}</div></a>`).join("")}</div>`
   : `<p class="empty">Tu n’as pas encore de groupe. Crée-en un ou rejoins-en un avec un code.</p>`);
 
 const mineView = () => { const its = cur.items.filter(i => i.owner_id === me.id);
-  return ghead() + `<div class="bar"><h2>Ma liste <small>${its.length}</small></h2><button class="btn" data-act="item-new">+ Ajouter un produit</button></div>
+  return ghead() + `<div class="bar"><h2>Ma liste <small>${plural(its.length, "produit")} · ${eur(its.reduce((s, i) => s + (i.price || 0), 0))}</small></h2><button class="btn" data-act="item-new">+ Ajouter un produit</button></div>
   <p class="hint">${cur.group.finished ? "Le groupe est terminé : les réservations sont visibles." : "Tu ne verras pas qui réserve tes cadeaux avant la fin du groupe."}</p>` +
-  (its.length ? `<div class="grid">${its.map(i => card(i, `<button class="btn light" data-act="item-edit" data-id="${i.id}">Modifier</button><button class="btn light red" data-act="item-del" data-id="${i.id}">Supprimer</button>`, stat(i))).join("")}</div>`
+  (its.length ? searchBox(its.length) + `<div class="grid">${its.map(i => card(i, `<button class="btn light" data-act="item-edit" data-id="${i.id}">Modifier</button><button class="btn light red" data-act="item-del" data-id="${i.id}">Supprimer</button>`, stat(i))).join("")}</div>`
     : `<p class="empty">Ta liste est vide. Ajoute un produit, ou importe-en depuis un autre groupe.</p>`); };
 
 const membersView = () => ghead() + `<div class="bar"><h2>Les membres</h2></div><div class="grid">${cur.members.filter(m => m.id !== me.id).map(m => `<a class="card" href="#g/${cur.group.id}/m/${m.id}">
@@ -153,8 +161,8 @@ const membersView = () => ghead() + `<div class="bar"><h2>Les membres</h2></div>
 function memberView(uid) {
   const m = cur.members.find(x => x.id === uid); if (!m || m.id === me.id) return membersView();
   const its = cur.items.filter(i => i.owner_id === uid);
-  return ghead() + `<div class="bar"><h2>Liste de ${esc(m.name)}</h2><a href="#g/${cur.group.id}/m">← Les membres</a></div>` +
-    (its.length ? `<div class="grid">${its.map(i => card(i, takeActs(i), stat(i))).join("")}</div>` : `<p class="empty">${esc(m.name)} n’a encore rien ajouté.</p>`);
+  return ghead() + `<div class="bar"><h2>Liste de ${esc(m.name)} <small>${plural(its.length, "produit")} · ${eur(its.reduce((s, i) => s + (i.price || 0), 0))}</small></h2><a href="#g/${cur.group.id}/m">← Les membres</a></div>` +
+    (its.length ? searchBox(its.length) + `<div class="grid">${its.map(i => card(i, takeActs(i), stat(i))).join("")}</div>` : `<p class="empty">${esc(m.name)} n’a encore rien ajouté.</p>`);
 }
 
 function importView() {
@@ -170,8 +178,8 @@ function importView() {
 function settingsView() {
   const g = cur.group, own = g.is_owner;
   return ghead() + `<div class="panel"><h2>Inviter des personnes</h2><p>Code du groupe : <span class="code">${esc(g.code)}</span> <button class="btn light" data-act="copy" data-v="${esc(g.code)}">Copier</button></p>
-    <p class="hint">${g.has_password ? "Un mot de passe est demandé pour rejoindre." : "Aucun mot de passe : toute personne ayant le code peut rejoindre."}</p>
-    ${own ? `<form data-form="member"><div class="row"><input name="name" placeholder="Ajouter quelqu’un par son nom de compte" required><button class="btn">Ajouter</button></div></form>` : ""}</div>
+    <p class="hint">${g.has_password ? "Le mot de passe n’est demandé qu’à ceux qui rejoignent seuls depuis la liste des groupes : le code et les invitations en dispensent." : "Aucun mot de passe : tout le monde peut rejoindre depuis la liste des groupes."}</p>
+    ${own ? `<h3 style="margin-top:16px">Inviter un utilisateur</h3><input class="search" data-filter=".ulist li" placeholder="Rechercher un utilisateur…" style="margin:8px 0 0"><ul class="ulist">${users.map(u => `<li data-n="${esc(u.name.toLowerCase())}">${av(u, 32)} ${esc(u.name)}<button class="btn" data-act="invite" data-id="${u.id}">Inviter</button></li>`).join("") || `<li class="note">Tous les utilisateurs sont déjà dans le groupe.</li>`}</ul>` : ""}</div>
     <div class="panel"><h2>Membres (${cur.members.length})</h2><ul class="mem">${cur.members.map(m => `<li>${av(m, 32)} ${esc(m.name)} ${m.is_owner ? `<span class="pill">Créateur</span>` : ""}</li>`).join("")}</ul></div>` +
     (own ? `<div class="panel"><h2>Informations du groupe</h2><form data-form="group-edit"><input name="name" value="${esc(g.name)}" required maxlength="60">
       ${imageField(g.image, "group", "Changer l’image")}<label class="l">Date limite (facultatif) — les réservations deviennent visibles ce jour-là</label><input type="date" name="ends" value="${g.ends_on || ""}">
@@ -186,6 +194,14 @@ const accountView = () => `<div class="bar"><h2>Mon compte</h2></div>
     <form data-form="password">${me.has_password ? `<input type="password" name="current" placeholder="Mot de passe actuel" autocomplete="current-password" required>` : ""}
     <input type="password" name="new" placeholder="Nouveau mot de passe (4 caractères min.)" autocomplete="new-password" ${me.has_password ? "" : "required"}><button class="btn">${me.has_password ? "Valider" : "Ajouter le mot de passe"}</button></form></div>
   <div class="panel"><button class="btn light red" data-act="logout">Se déconnecter</button></div>`;
+
+const joinView = () => `<div class="bar"><h2>Rejoindre un groupe</h2></div>
+  <div class="panel" style="max-width:none"><h2>J’ai un code</h2><p class="hint">Avec le code, aucun mot de passe n’est nécessaire.</p>
+  <form data-form="join"><div class="row"><input name="code" placeholder="Code du groupe" required maxlength="10" style="text-transform:uppercase"><button class="btn">Rejoindre</button></div></form></div>
+  <div class="bar"><h2>Groupes actifs</h2></div>` +
+  (browse.length ? `<div class="grid">${browse.map(g => `<article class="card"><div class="thumb">${g.image ? `<img src="${esc(g.image)}" alt="">` : "🎁"}${g.has_password ? `<div class="bs"><span class="b">🔒 Mot de passe</span></div>` : ""}</div>
+    <div class="cb"><h3>${esc(g.name)}</h3><p class="note">${plural(g.member_count, "membre")}${g.owner_name ? " · par " + esc(g.owner_name) : ""}</p>${g.ends_on ? `<p class="note">Jusqu’au ${fdate(g.ends_on)}</p>` : ""}
+    <div class="acts"><button class="btn" data-act="join-open" data-id="${g.id}" data-pw="${g.has_password ? 1 : ""}">Rejoindre</button></div></div></article>`).join("")}</div>` : `<p class="empty">Aucun groupe actif à rejoindre pour le moment.</p>`);
 
 function renderAuth() {
   const lg = authTab === "login";
@@ -207,8 +223,7 @@ const groupForm = () => modal("Créer un groupe", `<form class="fm" data-form="g
   <label class="l">Date limite (facultatif) — les réservations deviennent visibles ce jour-là</label><input type="date" name="ends">
   <input type="password" name="password" placeholder="Mot de passe pour rejoindre (facultatif)" autocomplete="new-password">
   <input name="members" placeholder="Ajouter des personnes : noms de compte séparés par des virgules"><button class="btn">Créer le groupe</button></form>`);
-const joinForm = () => modal("Rejoindre un groupe", `<form class="fm" data-form="join"><input name="code" placeholder="Code du groupe" required maxlength="10" style="text-transform:uppercase">
-  <input type="password" name="password" placeholder="Mot de passe du groupe (s’il y en a un)"><button class="btn">Rejoindre</button></form>`);
+const pwForm = id => modal("Mot de passe du groupe", `<form class="fm" data-form="join-open" data-id="${id}"><input type="password" name="password" placeholder="Mot de passe du groupe" required autofocus><button class="btn">Rejoindre</button></form>`);
 
 /* ---------- Routage ---------- */
 const parts = () => (location.hash.slice(1) || "groups").split("/");
@@ -216,21 +231,29 @@ function draw() {
   if (!me) return renderAuth();
   const [a, id, sub, uid] = parts();
   let body;
-  if (a === "account") body = accountView();
+  if (a === "account") body = accountView(); else if (a === "join") body = joinView();
   else if (a === "g" && cur) body = sub === "m" ? (uid ? memberView(uid) : membersView()) : sub === "import" ? importView() : sub === "settings" ? settingsView() : mineView();
   else body = groupsView();
-  const g = a === "g" && cur ? cur.group : null, L = (h, t, on) => `<a href="#${h}" class="${on ? "on" : ""}">${t}</a>`;
-  $("app").innerHTML = `<aside class="side" id="side"><div class="brand">🎁 Wishlist</div><div class="me">${av(me, 36)}<div><b>${esc(me.name)}</b><small>Connecté</small></div></div>
-    <nav>${L("groups", "Mes groupes", a !== "g" && a !== "account")}${g ? `<div class="gn">${esc(g.name)}</div>${L(`g/${id}`, "Ma liste", !sub)}${L(`g/${id}/m`, "Les membres", sub === "m")}${L(`g/${id}/import`, "Importer", sub === "import")}${L(`g/${id}/settings`, "Réglages du groupe", sub === "settings")}` : ""}${L("account", "Mon compte", a === "account")}</nav>
-    <button class="btn light" data-act="logout">Se déconnecter</button></aside><main class="main"><button class="btn light burger" data-act="menu">☰ Menu</button>${body}</main>`;
+  const L = (h, t, on, c = "") => `<a href="#${h}" class="${c} ${on ? "on" : ""}">${t}</a>`;
+  const subnav = i => `<div class="t2">${L(`g/${i}`, "Ma liste", !sub)}${L(`g/${i}/m`, "Les membres", sub === "m")}${L(`g/${i}/import`, "Importer", sub === "import")}${L(`g/${i}/settings`, "Réglages", sub === "settings")}</div>`;
+  $("app").innerHTML = `<aside class="side" id="side"><div class="brand">🎁 Wishlist</div>
+    <nav>${L("groups", "🏠 Mes groupes", a !== "g" && a !== "account" && a !== "join")}
+    ${groups.map(x => L(`g/${x.id}`, "📁 " + esc(x.name), false, "t1" + (a === "g" && id === x.id ? " cur" : "")) + (a === "g" && id === x.id ? subnav(x.id) : "")).join("")}
+    ${L("join", "🔍 Rejoindre un groupe", a === "join")}</nav>
+    <div class="bottom"><a href="#account" class="acct ${a === "account" ? "on" : ""}">${av(me, 34)}<span><b>${esc(me.name)}</b><small>Mon compte</small></span><span class="gear">⚙️</span></a>
+    <button class="btn light" data-act="logout">↪ Se déconnecter</button></div></aside><main class="main"><button class="btn light burger" data-act="menu">☰ Menu</button>${body}</main>`;
 }
 async function router() {
   if (!me) return renderAuth();
   const [a, id, sub] = parts();
   try {
-    if (a === "g") { cur = await call("api_group", { p_group_id: id }); if (sub === "import") imp = await call("api_importable", { p_group_id: id }); }
-    else if (a === "account") me = await call("api_me");
-    else groups = await call("api_my_groups");
+    groups = await call("api_my_groups");
+    if (a === "g") {
+      cur = await call("api_group", { p_group_id: id });
+      if (sub === "import") imp = await call("api_importable", { p_group_id: id });
+      if (sub === "settings" && cur.group.is_owner) users = await call("api_list_users", { p_group_id: id });
+    } else if (a === "account") me = await call("api_me");
+    else if (a === "join") browse = await call("api_browse_groups");
   } catch (e) { if (e.code === "not_member" || e.message?.includes("uuid")) { location.hash = "groups"; return; } return fail(e); }
   draw();
 }
@@ -258,7 +281,8 @@ document.addEventListener("click", async e => {
     else if (a === "menu") $("side").classList.toggle("open");
     else if (a === "tab") { authTab = b.dataset.v; renderAuth(); }
     else if (a === "new-group") groupForm();
-    else if (a === "join") joinForm();
+    else if (a === "join-open") { if (b.dataset.pw) pwForm(id); else { const r = await call("api_join_open", { p_group_id: id }); location.hash = `g/${r.id}`; } }
+    else if (a === "invite") { await call("api_invite", { p_group_id: cur.group.id, p_user_id: id }); toast("Utilisateur invité"); await router(); }
     else if (a === "item-new") itemForm();
     else if (a === "item-edit") itemForm(cur.items.find(i => i.id === id));
     else if (a === "item-del") { if (confirm("Supprimer ce produit ?")) { await call("api_delete_item", { p_item_id: id }); await router(); } }
@@ -294,6 +318,8 @@ document.addEventListener("submit", async e => {
       if (img !== undefined) patch.image = img;
       if (d.nopw) patch.password = ""; else if (d.password) patch.password = d.password;
       await call("api_update_group", { p_group_id: cur.group.id, p_patch: patch }); toast("Enregistré"); await router();
+    } else if (k === "join-open") {
+      const r = await call("api_join_open", { p_group_id: f.dataset.id, p_password: d.password }); closeModal(); location.hash = `g/${r.id}`;
     } else if (k === "member") {
       const r = await call("api_add_member", { p_group_id: cur.group.id, p_name: d.name }); toast(`${r.name} a été ajouté(e)`); await router();
     } else if (k === "profile") {
@@ -304,13 +330,18 @@ document.addEventListener("submit", async e => {
   } catch (err) { fail(err); }
 });
 
+document.addEventListener("input", e => {
+  const t = e.target; if (!t.dataset.filter) return;
+  const q = t.value.toLowerCase().trim();
+  document.querySelectorAll(t.dataset.filter).forEach(x => x.hidden = !(x.dataset.n || "").includes(q));
+});
 addEventListener("hashchange", () => { sel.clear(); closeModal(); window.scrollTo(0, 0); router(); });
 addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 (async () => {
   if (token) { try { me = await call("api_me"); } catch { token = ""; ls.del("gift_token"); } }
   router();
 })();
-setInterval(() => { if (me && !$("modal").innerHTML && /^#g\/[^/]+(\/(m.*|import)?)?$/.test(location.hash)) router(); }, CONFIG.refresh * 1000);
+setInterval(() => { if (me && !$("modal").innerHTML && ![...document.querySelectorAll(".search")].some(i => i.value) && /^#g\/[^/]+(\/(m.*|import)?)?$/.test(location.hash)) router(); }, CONFIG.refresh * 1000);
 </script>
 </body>
 </html>
