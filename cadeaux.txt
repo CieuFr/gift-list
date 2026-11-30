@@ -1,0 +1,9 @@
+# Une idée par ligne, au format :  Nom | lien | prix | note
+# Seul le nom est obligatoire. Laisse vide ce que tu ne veux pas renseigner.
+# Les lignes qui commencent par # sont ignorées.
+# Ne renomme pas un cadeau déjà coché (sinon sa case est perdue).
+
+Casque audio | https://example.com | 80 € | Noir de préférence
+Livre de cuisine | | 25 €
+Plaid en laine | | 40 € | Couleur beige
+Abonnement cinéma

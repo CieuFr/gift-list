@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liste de cadeaux</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎁</text></svg>">
+<style>
+:root{--bg:#faf7f2;--card:#fff;--text:#2b2a28;--muted:#7a756d;--accent:#c2410c;--ok:#15803d;--line:#e8e2d8}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1b19;--card:#262522;--text:#f1ede6;--muted:#a09a90;--accent:#fb923c;--ok:#4ade80;--line:#3a3834}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:640px;margin:0 auto;padding:32px 16px 64px}
+h1{margin:0 0 4px;font-size:1.7rem}
+.sub{color:var(--muted);margin:0 0 24px}
+.me{display:flex;gap:8px;align-items:center;margin-bottom:20px;font-size:.9rem;color:var(--muted)}
+.me b{color:var(--text)}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.item.taken{opacity:.8}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.name{font-weight:600}
+.name a{color:inherit}
+.meta{color:var(--muted);font-size:.88rem}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;padding:6px 12px;white-space:nowrap}
+button.ghost{background:transparent;color:var(--accent)}
+.badge{color:var(--ok);font-size:.9rem;font-weight:600;margin-top:6px}
+.err{color:#dc2626;margin:16px 0}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <p class="sub" id="subtitle"></p>
+  <div class="me" id="me"></div>
+  <div id="list"><p class="empty">Chargement…</p></div>
+  <p class="err" id="err" hidden></p>
+</main>
+
+<script>
+/* ============ CONFIGURATION : à modifier ============ */
+const CONFIG = {
+  url: "https://VOTRE-PROJET.supabase.co",  // Supabase → Settings → API → Project URL
+  key: "VOTRE_CLE_ANON_PUBLIQUE",           // Supabase → Settings → API → anon / publishable key
+  title: "🎁 Idées cadeaux",
+  subtitle: "Cochez ce que vous prenez pour que personne ne l’achète en double !",
+  refreshSeconds: 30
+};
+/* ==================================================== */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } },
+                set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
+let me = store.get("gift_name") || "";
+let gifts = [], claims = {};
+
+$("title").textContent = CONFIG.title;
+$("subtitle").textContent = CONFIG.subtitle;
+document.title = CONFIG.title.replace(/^\S+\s/, "");
+
+async function api(path, opts = {}) {
+  const r = await fetch(`${CONFIG.url}/rest/v1/${path}`, {
+    ...opts,
+    headers: { apikey: CONFIG.key, Authorization: `Bearer ${CONFIG.key}`,
+               "Content-Type": "application/json", Prefer: "return=minimal", ...opts.headers }
+  });
+  if (!r.ok) { const e = new Error(r.status); e.status = r.status; throw e; }
+  return r.status === 204 || opts.method ? null : r.json();
+}
+
+function parseTxt(txt) {
+  return txt.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#")).map(l => {
+    const [name, url, price, note] = l.split("|").map(s => (s || "").trim());
+    return { name, url, price, note };
+  }).filter(g => g.name);
+}
+
+async function load() {
+  try {
+    const [txt, rows] = await Promise.all([
+      fetch("cadeaux.txt", { cache: "no-cache" }).then(r => { if (!r.ok) throw 0; return r.text(); }),
+      api("claims?select=item,taken_by")
+    ]);
+    gifts = parseTxt(txt);
+    claims = Object.fromEntries(rows.map(r => [r.item, r.taken_by]));
+    $("err").hidden = true;
+    render();
+  } catch {
+    $("err").hidden = false;
+    $("err").textContent = "Impossible de charger la liste. Vérifiez cadeaux.txt et la configuration Supabase.";
+  }
+}
+
+function askName(force) {
+  if (me && !force) return true;
+  const n = (prompt("Votre prénom ?", me) || "").trim().slice(0, 40);
+  if (!n) return false;
+  me = n; store.set("gift_name", me); return true;
+}
+
+function render() {
+  $("me").innerHTML = me
+    ? `Vous êtes <b>${esc(me)}</b> <button class="ghost" id="chg">changer</button>`
+    : "Vous choisirez votre prénom au premier clic.";
+  const b = $("chg"); if (b) b.onclick = () => { askName(true); render(); };
+
+  if (!gifts.length) { $("list").innerHTML = `<p class="empty">Aucune idée pour le moment.</p>`; return; }
+  $("list").innerHTML = gifts.map((g, i) => {
+    const by = claims[g.name];
+    const name = g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name);
+    const meta = [g.price, g.note].filter(Boolean).map(esc).join(" · ");
+    const action = !by ? `<button data-take="${i}">Je le prends</button>`
+      : by === me ? `<button class="ghost" data-free="${i}">Annuler</button>` : "";
+    return `<div class="item ${by ? "taken" : ""}">
+      <div class="top"><div><div class="name">${name}</div>${meta ? `<div class="meta">${meta}</div>` : ""}
+      ${by ? `<div class="badge">✓ Pris par ${esc(by)}</div>` : ""}</div>${action}</div></div>`;
+  }).join("");
+}
+
+$("list").addEventListener("click", async e => {
+  const take = e.target.dataset.take, free = e.target.dataset.free;
+  try {
+    if (take !== undefined) {
+      if (!askName()) return;
+      await api("claims", { method: "POST", body: JSON.stringify({ item: gifts[take].name, taken_by: me }) });
+    } else if (free !== undefined) {
+      await api(`claims?item=eq.${encodeURIComponent(gifts[free].name)}&taken_by=eq.${encodeURIComponent(me)}`, { method: "DELETE" });
+    } else return;
+  } catch (err) {
+    alert(err.status === 409 ? "Oups, quelqu’un vient de le prendre !" : "Une erreur est survenue, réessayez.");
+  }
+  load();
+});
+
+load();
+setInterval(load, CONFIG.refreshSeconds * 1000);
+</script>
+</body>
+</html>
