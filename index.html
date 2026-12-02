@@ -66,6 +66,12 @@ label.l{font-size:.85rem;color:var(--muted)}
 .acct{display:flex;gap:10px;align-items:center;text-decoration:none;padding:8px;border-radius:10px;border:1px solid var(--line)}.acct:hover,.acct.on{background:var(--bg)}.acct small{display:block;color:var(--muted)}.acct .gear{margin-left:auto}
 .search{max-width:320px;margin-bottom:14px}
 .ulist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:2px;max-height:320px;overflow:auto}.ulist li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.ulist .btn{margin-left:auto;padding:4px 12px}
+select{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);width:100%}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal .h{font-size:.75rem;color:var(--muted);text-align:center;padding:4px}
+.day{min-height:84px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 6px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.day>span{font-size:.8rem;color:var(--muted)}.day.today{border-color:var(--acc)}.day.today>span{color:var(--acc);font-weight:700}.day.off{background:transparent;border-style:dashed;opacity:.4}
+.ev{display:inline-block;font-size:.72rem;padding:1px 6px;border-radius:6px;text-decoration:none;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.ev.bd{background:#db2777}.ev.gp{background:#2563eb}
+@media (max-width:800px){.day{min-height:60px;padding:2px 3px}.ev{font-size:.6rem;padding:1px 3px}}
 @media (max-width:800px){.side{position:fixed;z-index:30;left:0;transform:translateX(-100%);transition:.2s}.side.open{transform:none;box-shadow:0 0 40px #0006}
 .burger{display:inline-block}.main{padding:16px 16px 90px}.stick{left:0;padding:12px 16px}}
 </style>
@@ -89,7 +95,7 @@ const ERR = { name_taken:"Ce nom est déjà pris.", bad_credentials:"Nom ou mot 
   invalid_name:"Nom invalide.", group_not_found:"Code introuvable.", group_password_required:"Ce groupe demande un mot de passe.", bad_group_password:"Mot de passe du groupe incorrect.",
   user_not_found:"Aucun compte avec ce nom.", group_finished:"Le groupe est terminé.", bad_password:"Mot de passe actuel incorrect.", password_too_short:"4 caractères minimum.", not_owner:"Réservé au créateur du groupe." };
 
-let token = ls.get("gift_token") || "", me = null, groups = [], cur = null, imp = [], sel = new Set(), filt = "mine", authTab = "login", browse = [], users = [], sharedTk = "", sharedKind = "", pool = [], poolShare = null, poolReveal = false, ideas = [], unames = [];
+let token = ls.get("gift_token") || "", me = null, groups = [], cur = null, imp = [], sel = new Set(), filt = "mine", authTab = "login", browse = [], users = [], sharedTk = "", sharedKind = "", pool = [], poolShare = null, poolReveal = false, ideas = [], unames = [], psrc = [], pfilt = "mine", events = { birthdays: [], groups: [] }, ideaFilter = "", calY = new Date().getFullYear(), calM = new Date().getMonth();
 
 async function rpc(fn, a = {}) {
   const r = await fetch(`${CONFIG.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: CONFIG.key, Authorization: `Bearer ${CONFIG.key}`, "Content-Type": "application/json" }, body: JSON.stringify(a) });
@@ -190,7 +196,7 @@ function settingsView() {
 }
 
 const accountView = () => `<div class="bar"><h2>Mon compte</h2></div>
-  <div class="panel"><h2>Profil</h2><form data-form="profile"><input name="name" value="${esc(me.name)}" required maxlength="40">${imageField(me.avatar, "avatar", "Changer ma photo")}<button class="btn">Enregistrer</button></form></div>
+  <div class="panel"><h2>Profil</h2><form data-form="profile"><input name="name" value="${esc(me.name)}" required maxlength="40"><label class="l">Date de naissance (facultatif) : visible des autres utilisateurs dans le calendrier, sans l’année</label><input type="date" name="birthday" value="${esc(me.birthday || "")}">${imageField(me.avatar, "avatar", "Changer ma photo")}<button class="btn">Enregistrer</button></form></div>
   <div class="panel"><h2>${me.has_password ? "Modifier ou retirer le mot de passe" : "Ajouter un mot de passe"}</h2>
     <p class="hint">${me.has_password ? "Laisse le nouveau mot de passe vide pour le retirer." : "Sans mot de passe, n’importe qui connaissant ton nom peut se connecter à ton compte."}</p>
     <form data-form="password">${me.has_password ? `<input type="password" name="current" placeholder="Mot de passe actuel" autocomplete="current-password" required>` : ""}
@@ -226,17 +232,61 @@ async function renderShared(tk, pl) {
 const poolView = () => {
   const n = pool.filter(i => i.taken_anon).length;
   return `<div class="bar"><h2>Ma liste de profil <small>${plural(pool.length, "produit")} · ${eur(pool.reduce((s, i) => s + (i.price || 0), 0))}</small></h2>
-    <div class="r"><button class="btn light" data-act="reveal">${poolReveal ? "🙈 Masquer les réservations" : "👁 Voir les réservations"}</button><button class="btn light" data-act="pshare">🔗 Partager</button><button class="btn" data-act="pool-new">+ Ajouter un produit</button></div></div>
+    <div class="r"><button class="btn light" data-act="reveal">${poolReveal ? "🙈 Masquer les réservations" : "👁 Voir les réservations"}</button><a class="btn light" href="#pool/import" style="text-decoration:none">⬇ Importer</a><button class="btn light" data-act="pshare">🔗 Partager</button><button class="btn" data-act="pool-new">+ Ajouter un produit</button></div></div>
     <p class="hint">Liste personnelle, visible uniquement par toi. Elle sert de réserve à importer dans tes groupes, et peut être partagée par lien.${poolReveal ? ` Réservations anonymes : ${n} sur ${pool.length}.` : ""}</p>` +
     (pool.length ? searchBox(pool.length) + `<div class="grid">${pool.map(i => card(i, `<button class="btn light" data-act="pool-edit" data-id="${i.id}">Modifier</button><button class="btn light red" data-act="pool-del" data-id="${i.id}">Supprimer</button>`,
       poolReveal ? (i.taken_anon ? `<span class="b res">Réservé</span>` : `<span class="b">Non réservé</span>`) : "")).join("")}</div>` : `<p class="empty">Ta liste de profil est vide.</p>`);
 };
+const forField = it => {
+  const c = it.for_name || (!it.id ? ideaFilter : ""), names = unames.filter(n => n.toLowerCase() !== me.name.toLowerCase());
+  const known = names.some(n => n.toLowerCase() === c.toLowerCase()), other = c && !known;
+  return `<select name="forsel" required><option value="">Pour qui ? (choisir un utilisateur)</option>${names.map(n => `<option ${known && n.toLowerCase() === c.toLowerCase() ? "selected" : ""}>${esc(n)}</option>`).join("")}<option value="__other" ${other ? "selected" : ""}>Autre personne…</option></select>
+    <input name="for" placeholder="Nom de la personne" maxlength="60" value="${other ? esc(c) : ""}" ${other ? "required" : "hidden"}>`;
+};
 const ideasView = () => {
-  const by = {}; ideas.forEach(i => (by[i.for_name] = by[i.for_name] || []).push(i));
-  return `<div class="bar"><h2>Idées pour les autres <small>${plural(ideas.length, "idée")}</small></h2><button class="btn" data-act="idea-new">+ Ajouter une idée</button></div>
+  const names = [...new Set(ideas.map(i => i.for_name))];
+  if (ideaFilter && !names.includes(ideaFilter)) names.push(ideaFilter);
+  names.sort((a, b) => a.localeCompare(b, "fr"));
+  const shown = names.filter(n => !ideaFilter || n === ideaFilter);
+  return `<div class="bar"><h2>Idées pour les autres <small>${plural(ideas.length, "idée")}</small></h2><div class="r">
+    <select data-ideafilter="1" style="width:auto"><option value="">Toutes les personnes</option>${names.map(n => `<option ${n === ideaFilter ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+    <button class="btn" data-act="idea-new">+ Ajouter une idée</button></div></div>
     <p class="hint">Tes pistes de cadeaux pour d’autres personnes. Privé : toi seul(e) peux les voir.</p>` +
-    (ideas.length ? Object.keys(by).map(k => `<h3 style="margin:22px 0 10px;font-size:1.05rem">Pour ${esc(k)}</h3><div class="grid">${by[k].map(i => card(i, `<button class="btn light" data-act="idea-edit" data-id="${i.id}">Modifier</button><button class="btn light red" data-act="idea-del" data-id="${i.id}">Supprimer</button>`)).join("")}</div>`).join("")
-      : `<p class="empty">Aucune idée pour l’instant.</p>`);
+    (shown.length ? shown.map(k => { const its = ideas.filter(i => i.for_name === k);
+      return `<h3 style="margin:22px 0 10px;font-size:1.05rem">Pour ${esc(k)}</h3>` + (its.length ? `<div class="grid">${its.map(i => card(i, `<button class="btn light" data-act="idea-edit" data-id="${i.id}">Modifier</button><button class="btn light red" data-act="idea-del" data-id="${i.id}">Supprimer</button>`)).join("")}</div>`
+        : `<p class="empty" style="padding:16px 0">Aucune idée pour ${esc(k)} pour l’instant.</p>`); }).join("") : `<p class="empty">Aucune idée pour l’instant.</p>`);
+};
+const poolImportView = () => {
+  const list = psrc.filter(i => pfilt === "all" || i.is_mine);
+  return `<div class="bar"><h2>Importer dans ma liste de profil</h2><a href="#pool">← Ma liste de profil</a></div>
+    <div class="chips"><button class="chip ${pfilt === "mine" ? "on" : ""}" data-act="pfilt" data-v="mine">Mes produits</button><button class="chip ${pfilt === "all" ? "on" : ""}" data-act="pfilt" data-v="all">Tous les produits</button></div>` +
+    (list.length ? `<div class="grid">${list.map(i => card({ ...i, sel: sel.has(i.id) }, `<label class="chk"><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? "checked" : ""}> Importer</label>`,
+      `<span class="b">${esc(i.group_name)}</span>${i.is_mine ? "" : `<span class="b">de ${esc(i.owner_name)}</span>`}`)).join("")}</div>
+      <div class="stick"><button class="btn" data-act="do-pimport" ${sel.size ? "" : "disabled"}>Importer ${plural(sel.size, "produit")} dans ma liste de profil</button></div>` : `<p class="empty">Aucun produit dans tes groupes.</p>`);
+};
+const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const pad = n => String(n).padStart(2, "0");
+function eventsOn(dt) {
+  const y = dt.getFullYear(), md = `${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`, iso = `${y}-${md}`, leap = new Date(y, 1, 29).getMonth() === 1;
+  return [...events.birthdays.filter(x => x.md === md || (x.md === "02-29" && !leap && md === "02-28")).map(x => x.name === me.name
+      ? { t: "🎂 Ton anniversaire", h: "#account", c: "bd" } : { t: "🎂 " + esc(x.name), h: `#ideas/${encodeURIComponent(x.name)}`, c: "bd" }),
+    ...events.groups.filter(x => x.ends_on === iso).map(x => ({ t: "🏁 Fin : " + esc(x.name), h: `#g/${x.id}`, c: "gp" }))];
+}
+const evHtml = e => `<a class="ev ${e.c}" href="${e.h}">${e.t}</a>`;
+const calendarView = () => {
+  const off = (new Date(calY, calM, 1).getDay() + 6) % 7, days = new Date(calY, calM + 1, 0).getDate(), now = new Date();
+  const cells = Array.from({ length: off }, () => `<div class="day off"></div>`);
+  for (let d = 1; d <= days; d++) {
+    const dt = new Date(calY, calM, d);
+    cells.push(`<div class="day ${dt.toDateString() === now.toDateString() ? "today" : ""}"><span>${d}</span>${eventsOn(dt).map(evHtml).join("")}</div>`);
+  }
+  const up = [];
+  for (let k = 0; k < 60; k++) { const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k); eventsOn(dt).forEach(e => up.push({ dt, e })); }
+  return `<div class="bar"><h2>Calendrier</h2><div class="r"><button class="btn light" data-act="cal-prev">←</button><b style="align-self:center;min-width:140px;text-align:center">${MONTHS[calM]} ${calY}</b><button class="btn light" data-act="cal-next">→</button><button class="btn light" data-act="cal-today">Aujourd’hui</button></div></div>
+    <div class="cal">${["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map(d => `<div class="h">${d}</div>`).join("")}${cells.join("")}</div>
+    <h3 style="margin:28px 0 8px;font-size:1.05rem">À venir (60 jours)</h3>` +
+    (up.length ? `<ul class="mem">${up.map(({ dt, e }) => `<li><span class="note" style="min-width:150px">${dt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</span>${evHtml(e)}</li>`).join("")}</ul>`
+      : `<p class="empty">Rien dans les 60 prochains jours. Les anniversaires apparaissent quand les utilisateurs renseignent leur date de naissance.</p>`);
 };
 function renderAuth() {
   const lg = authTab === "login";
@@ -251,7 +301,7 @@ function renderAuth() {
 const modal = (t, h) => { $("modal").innerHTML = `<div class="ov" data-act="ovclose"><div class="dlg"><div class="bar"><h2>${t}</h2><button class="link" data-act="close">✕</button></div>${h}</div></div>`; };
 const closeModal = () => { $("modal").innerHTML = ""; };
 const itemForm = (it = {}, kind = "item") => modal(kind === "idea" ? (it.id ? "Modifier l’idée" : "Nouvelle idée") : it.id ? "Modifier le produit" : "Nouveau produit", `<form class="fm" data-form="${kind}" data-id="${it.id || ""}">
-  ${kind === "idea" ? `<input name="for" list="unames" placeholder="Pour qui ? *" required maxlength="60" value="${esc(it.for_name)}"><datalist id="unames">${unames.map(n => `<option value="${esc(n)}">`).join("")}</datalist>` : ""}
+  ${kind === "idea" ? forField(it) : ""}
   <input name="name" placeholder="Nom du produit *" required maxlength="150" value="${esc(it.name)}">
   <div class="row"><input name="price" inputmode="decimal" placeholder="Prix en € (ex. 29,99)" value="${it.price != null ? String(it.price).replace(".", ",") : ""}"><input name="url" placeholder="Lien (https://…)" value="${esc(it.url)}"></div>
   <input name="note" placeholder="Taille, couleur, précisions…" maxlength="200" value="${esc(it.note)}">${imageField(it.image, "item", "📷 Photo du produit")}<button class="btn">${it.id ? "Enregistrer" : "Ajouter à ma liste"}</button></form>`);
@@ -268,15 +318,15 @@ function draw() {
   if (!me) return renderAuth();
   const [a, id, sub, uid] = parts();
   let body;
-  if (a === "account") body = accountView(); else if (a === "join") body = joinView(); else if (a === "pool") body = poolView(); else if (a === "ideas") body = ideasView();
+  if (a === "account") body = accountView(); else if (a === "join") body = joinView(); else if (a === "pool") body = id === "import" ? poolImportView() : poolView(); else if (a === "ideas") body = ideasView(); else if (a === "calendar") body = calendarView();
   else if (a === "g" && cur) body = sub === "m" ? (uid ? memberView(uid) : membersView()) : sub === "import" ? importView() : sub === "settings" ? settingsView() : mineView();
   else body = groupsView();
   const L = (h, t, on, c = "") => `<a href="#${h}" class="${c} ${on ? "on" : ""}">${t}</a>`;
   const subnav = i => `<div class="t2">${L(`g/${i}`, "Ma liste", !sub)}${L(`g/${i}/m`, "Les membres", sub === "m")}${L(`g/${i}/import`, "Importer", sub === "import")}${L(`g/${i}/settings`, "Réglages", sub === "settings")}</div>`;
   $("app").innerHTML = `<aside class="side" id="side"><div class="brand">🎁 Wishlist</div>
-    <nav>${L("groups", "🏠 Mes groupes", !["g", "account", "join", "pool", "ideas"].includes(a))}
+    <nav>${L("groups", "🏠 Mes groupes", !["g", "account", "join", "pool", "ideas", "calendar"].includes(a))}
     ${groups.map(x => L(`g/${x.id}`, "📁 " + esc(x.name), false, "t1" + (a === "g" && id === x.id ? " cur" : "")) + (a === "g" && id === x.id ? subnav(x.id) : "")).join("")}
-    ${L("join", "🔍 Rejoindre un groupe", a === "join")}<div class="gn">Mon profil</div>${L("pool", "📦 Ma liste de profil", a === "pool")}${L("ideas", "💡 Idées pour les autres", a === "ideas")}</nav>
+    ${L("join", "🔍 Rejoindre un groupe", a === "join")}${L("calendar", "📅 Calendrier", a === "calendar")}<div class="gn">Mon profil</div>${L("pool", "📦 Ma liste de profil", a === "pool")}${L("ideas", "💡 Idées pour les autres", a === "ideas")}</nav>
     <div class="bottom"><a href="#account" class="acct ${a === "account" ? "on" : ""}">${av(me, 34)}<span><b>${esc(me.name)}</b><small>Mon compte</small></span><span class="gear">⚙️</span></a>
     <button class="btn light" data-act="logout">↪ Se déconnecter</button></div></aside><main class="main"><button class="btn light burger" data-act="menu">☰ Menu</button>${body}</main>`;
 }
@@ -293,8 +343,9 @@ async function router() {
       if (sub === "settings" && cur.group.is_owner) users = await call("api_list_users", { p_group_id: id });
     } else if (a === "account") me = await call("api_me");
     else if (a === "join") browse = await call("api_browse_groups");
-    else if (a === "pool") { const r = await call("api_my_pool", { p_reveal: poolReveal }); pool = r.items; poolShare = r.share; }
-    else if (a === "ideas") { ideas = await call("api_ideas"); unames = await call("api_user_names"); }
+    else if (a === "pool") { if (id === "import") psrc = await call("api_pool_sources"); else { const r = await call("api_my_pool", { p_reveal: poolReveal }); pool = r.items; poolShare = r.share; } }
+    else if (a === "calendar") events = await call("api_events");
+    else if (a === "ideas") { if (id) ideaFilter = decodeURIComponent(id); ideas = await call("api_ideas"); unames = await call("api_user_names"); }
   } catch (e) { if (e.code === "not_member" || e.message?.includes("uuid")) { location.hash = "groups"; return; } return fail(e); }
   draw();
 }
@@ -309,6 +360,11 @@ async function setImage(box, f) {
   } catch { toast("Image illisible."); }
 }
 document.addEventListener("change", e => { const t = e.target; if (t.dataset.img && t.files[0]) setImage(t.closest(".imgfield"), t.files[0]); });
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.ideafilter) { ideaFilter = t.value; draw(); }
+  else if (t.name === "forsel") { const f = t.form.querySelector("[name=for]"); f.hidden = t.value !== "__other"; f.required = !f.hidden; if (!f.hidden) f.focus(); }
+});
 document.addEventListener("paste", e => {
   const f = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"))?.getAsFile();
   if (!f) return;
@@ -345,6 +401,11 @@ document.addEventListener("click", async e => {
     else if (a === "pshare-on") { await call("api_pool_share_create"); await router(); shareModal(true); }
     else if (a === "pshare-off") { if (confirm("Désactiver le lien ? Les personnes qui l’ont ne pourront plus voir ta liste.")) { await call("api_pool_share_revoke"); await router(); closeModal(); toast("Lien désactivé"); } }
     else if (a === "reveal") { poolReveal = !poolReveal; await router(); }
+    else if (a === "pfilt") { pfilt = b.dataset.v; sel.clear(); draw(); }
+    else if (a === "do-pimport") { const n = await call("api_pool_import_items", { p_item_ids: [...sel] }); sel.clear(); toast(`${plural(n, "produit")} importé${n > 1 ? "s" : ""}`); location.hash = "pool"; }
+    else if (a === "cal-prev") { calM--; if (calM < 0) { calM = 11; calY--; } draw(); }
+    else if (a === "cal-next") { calM++; if (calM > 11) { calM = 0; calY++; } draw(); }
+    else if (a === "cal-today") { calY = new Date().getFullYear(); calM = new Date().getMonth(); draw(); }
     else if (a === "pool-new") itemForm({}, "pool-item");
     else if (a === "pool-edit") itemForm(pool.find(i => i.id === id), "pool-item");
     else if (a === "pool-del") { if (confirm("Supprimer ce produit de ta liste de profil ?")) { await call("api_pool_delete", { p_item_id: id }); await router(); } }
@@ -370,7 +431,7 @@ document.addEventListener("submit", async e => {
       token = r.token; ls.set("gift_token", token); me = r.me; location.hash = "groups"; await router();
     } else if (k === "item" || k === "pool-item" || k === "idea") {
       const p = parseFloat(String(d.price).replace(",", "."));
-      await call({ item: "api_save_item", "pool-item": "api_pool_save", idea: "api_idea_save" }[k], { ...(k === "item" ? { p_group_id: cur.group.id } : {}), ...(k === "idea" ? { p_for: d.for } : {}), p_item_id: f.dataset.id || null, p_name: d.name, p_url: d.url || null, p_price: isNaN(p) ? null : p, p_note: d.note || null, ...(img !== undefined ? { p_image: img } : {}) });
+      await call({ item: "api_save_item", "pool-item": "api_pool_save", idea: "api_idea_save" }[k], { ...(k === "item" ? { p_group_id: cur.group.id } : {}), ...(k === "idea" ? { p_for: d.forsel === "__other" ? d.for : d.forsel } : {}), p_item_id: f.dataset.id || null, p_name: d.name, p_url: d.url || null, p_price: isNaN(p) ? null : p, p_note: d.note || null, ...(img !== undefined ? { p_image: img } : {}) });
       closeModal(); await router();
     } else if (k === "group-new") {
       const r = await call("api_create_group", { p_name: d.name, p_ends_on: d.ends || null, p_password: d.password || null, p_members: (d.members || "").split(",").map(s => s.trim()).filter(Boolean), p_public: !!d.pub, ...(img ? { p_image: img } : {}) });
@@ -387,7 +448,7 @@ document.addEventListener("submit", async e => {
     } else if (k === "member") {
       const r = await call("api_add_member", { p_group_id: cur.group.id, p_name: d.name }); toast(`${r.name} a été ajouté(e)`); await router();
     } else if (k === "profile") {
-      me = await call("api_profile", { p_name: d.name, ...(img !== undefined ? { p_avatar: img } : {}) }); toast("Profil mis à jour"); draw();
+      me = await call("api_profile", { p_name: d.name, p_birthday: d.birthday || "", ...(img !== undefined ? { p_avatar: img } : {}) }); toast("Profil mis à jour"); draw();
     } else if (k === "password") {
       await call("api_password", { p_current: d.current || null, p_new: d.new || null }); me = await call("api_me"); toast("Mot de passe mis à jour"); draw();
     }
@@ -399,7 +460,7 @@ document.addEventListener("input", e => {
   const q = t.value.toLowerCase().trim();
   document.querySelectorAll(t.dataset.filter).forEach(x => x.hidden = !(x.dataset.n || "").includes(q));
 });
-addEventListener("hashchange", () => { sel.clear(); poolReveal = false; closeModal(); window.scrollTo(0, 0); router(); });
+addEventListener("hashchange", () => { sel.clear(); poolReveal = false; ideaFilter = ""; closeModal(); window.scrollTo(0, 0); router(); });
 addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 (async () => {
   if (token) { try { me = await call("api_me"); } catch { token = ""; ls.del("gift_token"); } }
