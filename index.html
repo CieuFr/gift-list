@@ -89,7 +89,7 @@ const ERR = { name_taken:"Ce nom est déjà pris.", bad_credentials:"Nom ou mot 
   invalid_name:"Nom invalide.", group_not_found:"Code introuvable.", group_password_required:"Ce groupe demande un mot de passe.", bad_group_password:"Mot de passe du groupe incorrect.",
   user_not_found:"Aucun compte avec ce nom.", group_finished:"Le groupe est terminé.", bad_password:"Mot de passe actuel incorrect.", password_too_short:"4 caractères minimum.", not_owner:"Réservé au créateur du groupe." };
 
-let token = ls.get("gift_token") || "", me = null, groups = [], cur = null, imp = [], sel = new Set(), filt = "mine", authTab = "login", browse = [], users = [], sharedTk = "";
+let token = ls.get("gift_token") || "", me = null, groups = [], cur = null, imp = [], sel = new Set(), filt = "mine", authTab = "login", browse = [], users = [], sharedTk = "", sharedKind = "", pool = [], poolShare = null, poolReveal = false, ideas = [], unames = [];
 
 async function rpc(fn, a = {}) {
   const r = await fetch(`${CONFIG.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: CONFIG.key, Authorization: `Bearer ${CONFIG.key}`, "Content-Type": "application/json" }, body: JSON.stringify(a) });
@@ -100,7 +100,7 @@ async function rpc(fn, a = {}) {
 const call = (fn, a = {}) => rpc(fn, { p_token: token, ...a });
 function toast(m) { const t = $("toast"); t.textContent = m; t.className = "show"; clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "", 3500); }
 function fail(e) { if (e.code === "auth") return logout(true); toast(ERR[e.code] || "Une erreur est survenue."); }
-function logout(silent) { if (!silent) call("api_logout").catch(() => {}); token = ""; me = null; ls.del("gift_token"); location.hash = ""; renderAuth(); }
+function logout(silent) { if (!silent) call("api_logout").catch(() => {}); token = ""; me = null; poolReveal = false; ls.del("gift_token"); location.hash = ""; renderAuth(); }
 
 /* ---------- Images (redimensionnées dans le navigateur) ---------- */
 function resize(file, max, square) {
@@ -129,7 +129,7 @@ const av = (u, n) => u.avatar ? `<img class="av" style="width:${n}px;height:${n}
 const searchBox = n => n > 3 ? `<input class="search" data-filter=".card[data-n]" placeholder="Rechercher un produit…">` : "";
 const nm = id => cur.members.find(m => m.id === id)?.name || "?";
 const ghead = () => { const g = cur.group; return `<div class="ghead">${g.image ? `<img src="${esc(g.image)}" alt="">` : `<div class="ph">🎁</div>`}<div><h1>${esc(g.name)}</h1>
-  <p>${plural(g.member_count, "membre")} · ${g.finished ? `<span class="pill">Terminé</span>` : g.ends_on ? `jusqu’au ${fdate(g.ends_on)}` : "sans date limite"}</p></div></div>`; };
+  <p>${plural(g.member_count, "membre")} · ${g.is_public ? "Public" : "Privé"} · ${g.finished ? `<span class="pill">Terminé</span>` : g.ends_on ? `jusqu’au ${fdate(g.ends_on)}` : "sans date limite"}</p></div></div>`; };
 function card(it, acts = "", badges = "") {
   const u = it.url && /^https?:\/\//i.test(it.url) ? it.url : "";
   return `<article class="card ${it.sel ? "sel" : ""}" data-n="${esc((it.name || "").toLowerCase())}"><div class="thumb">${it.image ? `<img src="${esc(it.image)}" alt="">` : "🎁"}<div class="bs">${badges}</div></div><div class="cb">
@@ -167,13 +167,13 @@ function memberView(uid) {
 }
 
 function importView() {
-  const list = imp.filter(i => filt === "all" || i.is_mine);
-  return ghead() + `<div class="bar"><h2>Importer depuis mes autres groupes</h2></div>
-  <div class="chips"><button class="chip ${filt === "mine" ? "on" : ""}" data-act="filt" data-v="mine">Mes produits</button><button class="chip ${filt === "all" ? "on" : ""}" data-act="filt" data-v="all">Tous les produits</button></div>` +
+  const list = filt === "pool" ? pool.map(i => ({ ...i, group_name: "Ma liste de profil", is_mine: true })) : imp.filter(i => filt === "all" || i.is_mine);
+  return ghead() + `<div class="bar"><h2>Importer dans ce groupe</h2></div>
+  <div class="chips"><button class="chip ${filt === "mine" ? "on" : ""}" data-act="filt" data-v="mine">Mes produits</button><button class="chip ${filt === "all" ? "on" : ""}" data-act="filt" data-v="all">Tous les produits</button><button class="chip ${filt === "pool" ? "on" : ""}" data-act="filt" data-v="pool">📦 Ma liste de profil</button></div>` +
   (list.length ? `<div class="grid">${list.map(i => card({ ...i, sel: sel.has(i.id) }, `<label class="chk"><input type="checkbox" data-act="sel" data-id="${i.id}" ${sel.has(i.id) ? "checked" : ""}> Importer</label>`,
     `<span class="b">${esc(i.group_name)}</span>${i.is_mine ? "" : `<span class="b">de ${esc(i.owner_name)}</span>`}${i.finished ? `<span class="b ${i.taken_by_name || i.taken_anon ? "res" : ""}">${i.taken_by_name ? "Réservé par " + esc(i.taken_by_name) : i.taken_anon ? "Réservé (anonyme)" : "Non réservé"}</span>` : ""}`)).join("")}</div>
     <div class="stick"><button class="btn" data-act="do-import" ${sel.size ? "" : "disabled"}>Importer ${plural(sel.size, "produit")} dans ma liste</button></div>`
-    : `<p class="empty">Aucun produit dans tes autres groupes.</p>`);
+    : `<p class="empty">Aucun produit à importer ici.</p>`);
 }
 
 function settingsView() {
@@ -184,7 +184,7 @@ function settingsView() {
     <div class="panel"><h2>Membres (${cur.members.length})</h2><ul class="mem">${cur.members.map(m => `<li>${av(m, 32)} ${esc(m.name)} ${m.is_owner ? `<span class="pill">Créateur</span>` : ""}</li>`).join("")}</ul></div>` +
     (own ? `<div class="panel"><h2>Informations du groupe</h2><form data-form="group-edit"><input name="name" value="${esc(g.name)}" required maxlength="60">
       ${imageField(g.image, "group", "Changer l’image")}<label class="l">Date limite (facultatif) — les réservations deviennent visibles ce jour-là</label><input type="date" name="ends" value="${g.ends_on || ""}">
-      <label class="l">${g.has_password ? "Nouveau mot de passe d’accès (vide = inchangé)" : "Mot de passe pour rejoindre (facultatif)"}</label><input type="password" name="password" autocomplete="new-password">
+      <label class="l"><input type="checkbox" name="pub" ${g.is_public ? "checked" : ""}> Groupe public : visible dans la liste « Rejoindre un groupe »</label><label class="l">${g.has_password ? "Nouveau mot de passe d’accès (vide = inchangé)" : "Mot de passe pour rejoindre (facultatif)"}</label><input type="password" name="password" autocomplete="new-password">
       ${g.has_password ? `<label class="l"><input type="checkbox" name="nopw"> Retirer le mot de passe</label>` : ""}<button class="btn">Enregistrer</button></form></div>` : "") +
     `<div class="panel"><h2>Quitter le groupe</h2><p class="hint">Tes produits dans ce groupe et tes réservations seront supprimés. Si tu es le créateur, un autre membre le devient ; s’il n’y a personne d’autre, le groupe est supprimé.</p><button class="btn light red" data-act="leave">Quitter le groupe</button></div>`;
 }
@@ -200,21 +200,22 @@ const accountView = () => `<div class="bar"><h2>Mon compte</h2></div>
 const joinView = () => `<div class="bar"><h2>Rejoindre un groupe</h2></div>
   <div class="panel" style="max-width:none"><h2>J’ai un code</h2><p class="hint">Avec le code, aucun mot de passe n’est nécessaire.</p>
   <form data-form="join"><div class="row"><input name="code" placeholder="Code du groupe" required maxlength="10" style="text-transform:uppercase"><button class="btn">Rejoindre</button></div></form></div>
-  <div class="bar"><h2>Groupes actifs</h2></div>` +
+  <div class="bar"><h2>Groupes publics actifs</h2></div>` +
   (browse.length ? `<div class="grid">${browse.map(g => `<article class="card"><div class="thumb">${g.image ? `<img src="${esc(g.image)}" alt="">` : "🎁"}${g.has_password ? `<div class="bs"><span class="b">🔒 Mot de passe</span></div>` : ""}</div>
     <div class="cb"><h3>${esc(g.name)}</h3><p class="note">${plural(g.member_count, "membre")}${g.owner_name ? " · par " + esc(g.owner_name) : ""}</p>${g.ends_on ? `<p class="note">Jusqu’au ${fdate(g.ends_on)}</p>` : ""}
     <div class="acts"><button class="btn" data-act="join-open" data-id="${g.id}" data-pw="${g.has_password ? 1 : ""}">Rejoindre</button></div></div></article>`).join("")}</div>` : `<p class="empty">Aucun groupe actif à rejoindre pour le moment.</p>`);
 
-const shareModal = () => {
-  const t = cur.my_share, u = t ? `${location.origin}${location.pathname}#s/${t}` : "";
-  modal("Partager ma liste", `<p class="hint">Toute personne ayant le lien peut voir ta liste de ce groupe et réserver des cadeaux sans compte, de façon anonyme. Tu ne verras pas ces réservations avant la fin du groupe.</p>` +
-    (t ? `<input value="${esc(u)}" readonly onclick="this.select()"><div class="row" style="margin-top:10px"><button class="btn" data-act="copy" data-v="${esc(u)}">Copier le lien</button><button class="btn light red" data-act="share-off">Désactiver le lien</button></div>`
-       : `<button class="btn" data-act="share-on">Créer le lien de partage</button>`));
+const shareModal = pl => {
+  const t = pl ? poolShare : cur.my_share, u = t ? `${location.origin}${location.pathname}#${pl ? "l" : "s"}/${t}` : "";
+  modal("Partager ma liste", `<p class="hint">${pl ? "Toute personne ayant le lien peut voir ta liste de profil et réserver des produits sans compte, de façon anonyme. Utilise « Voir les réservations » pour savoir si certains ont été réservés."
+      : "Toute personne ayant le lien peut voir ta liste de ce groupe et réserver des cadeaux sans compte, de façon anonyme. Tu ne verras pas ces réservations avant la fin du groupe."}</p>` +
+    (t ? `<input value="${esc(u)}" readonly onclick="this.select()"><div class="row" style="margin-top:10px"><button class="btn" data-act="copy" data-v="${esc(u)}">Copier le lien</button><button class="btn light red" data-act="${pl ? "pshare-off" : "share-off"}">Désactiver le lien</button></div>`
+       : `<button class="btn" data-act="${pl ? "pshare-on" : "share-on"}">Créer le lien de partage</button>`));
 };
-async function renderShared(tk) {
-  sharedTk = tk;
+async function renderShared(tk, pl) {
+  sharedTk = tk; sharedKind = pl ? "pool" : "group";
   let s;
-  try { s = await rpc("api_shared_list", { p_share: tk }); }
+  try { s = await rpc(pl ? "api_pool_shared_list" : "api_shared_list", { p_share: tk }); }
   catch { $("app").innerHTML = `<div class="auth"><div class="brand">🎁 Wishlist</div><h1>Lien invalide</h1><p class="sw">Ce lien de partage n’existe plus ou a été désactivé.</p></div>`; return; }
   const act = i => s.finished ? "" : i.state === "free" ? `<button class="btn" data-act="s-take" data-id="${i.id}">Réserver</button>` : i.state === "anon" ? `<button class="btn light" data-act="s-free" data-id="${i.id}">Annuler la réservation anonyme</button>` : "";
   const bd = i => i.state === "free" ? (s.finished ? "" : `<span class="b ok">Disponible</span>`) : i.state === "anon" ? `<span class="b res">Réservé (anonyme)</span>` : `<span class="b res">Déjà réservé</span>`;
@@ -222,6 +223,21 @@ async function renderShared(tk) {
     <p class="hint">${s.finished ? "Ce groupe est terminé : les réservations sont fermées." : "Réserve un cadeau sans compte : ta réservation est anonyme et tu peux l’annuler ici. Un cadeau réservé par un membre du groupe ne peut pas être modifié."}</p>` +
     (s.items.length ? `<div class="grid">${s.items.map(i => card(i, act(i), bd(i))).join("")}</div>` : `<p class="empty">Cette liste est vide.</p>`) + `</main>`;
 }
+const poolView = () => {
+  const n = pool.filter(i => i.taken_anon).length;
+  return `<div class="bar"><h2>Ma liste de profil <small>${plural(pool.length, "produit")} · ${eur(pool.reduce((s, i) => s + (i.price || 0), 0))}</small></h2>
+    <div class="r"><button class="btn light" data-act="reveal">${poolReveal ? "🙈 Masquer les réservations" : "👁 Voir les réservations"}</button><button class="btn light" data-act="pshare">🔗 Partager</button><button class="btn" data-act="pool-new">+ Ajouter un produit</button></div></div>
+    <p class="hint">Liste personnelle, visible uniquement par toi. Elle sert de réserve à importer dans tes groupes, et peut être partagée par lien.${poolReveal ? ` Réservations anonymes : ${n} sur ${pool.length}.` : ""}</p>` +
+    (pool.length ? searchBox(pool.length) + `<div class="grid">${pool.map(i => card(i, `<button class="btn light" data-act="pool-edit" data-id="${i.id}">Modifier</button><button class="btn light red" data-act="pool-del" data-id="${i.id}">Supprimer</button>`,
+      poolReveal ? (i.taken_anon ? `<span class="b res">Réservé</span>` : `<span class="b">Non réservé</span>`) : "")).join("")}</div>` : `<p class="empty">Ta liste de profil est vide.</p>`);
+};
+const ideasView = () => {
+  const by = {}; ideas.forEach(i => (by[i.for_name] = by[i.for_name] || []).push(i));
+  return `<div class="bar"><h2>Idées pour les autres <small>${plural(ideas.length, "idée")}</small></h2><button class="btn" data-act="idea-new">+ Ajouter une idée</button></div>
+    <p class="hint">Tes pistes de cadeaux pour d’autres personnes. Privé : toi seul(e) peux les voir.</p>` +
+    (ideas.length ? Object.keys(by).map(k => `<h3 style="margin:22px 0 10px;font-size:1.05rem">Pour ${esc(k)}</h3><div class="grid">${by[k].map(i => card(i, `<button class="btn light" data-act="idea-edit" data-id="${i.id}">Modifier</button><button class="btn light red" data-act="idea-del" data-id="${i.id}">Supprimer</button>`)).join("")}</div>`).join("")
+      : `<p class="empty">Aucune idée pour l’instant.</p>`);
+};
 function renderAuth() {
   const lg = authTab === "login";
   $("app").innerHTML = `<div class="auth"><div class="brand">🎁 Wishlist</div><h1>${lg ? "Connexion" : "Créer un compte"}</h1>
@@ -234,13 +250,15 @@ function renderAuth() {
 /* ---------- Modales ---------- */
 const modal = (t, h) => { $("modal").innerHTML = `<div class="ov" data-act="ovclose"><div class="dlg"><div class="bar"><h2>${t}</h2><button class="link" data-act="close">✕</button></div>${h}</div></div>`; };
 const closeModal = () => { $("modal").innerHTML = ""; };
-const itemForm = (it = {}) => modal(it.id ? "Modifier le produit" : "Nouveau produit", `<form class="fm" data-form="item" data-id="${it.id || ""}">
+const itemForm = (it = {}, kind = "item") => modal(kind === "idea" ? (it.id ? "Modifier l’idée" : "Nouvelle idée") : it.id ? "Modifier le produit" : "Nouveau produit", `<form class="fm" data-form="${kind}" data-id="${it.id || ""}">
+  ${kind === "idea" ? `<input name="for" list="unames" placeholder="Pour qui ? *" required maxlength="60" value="${esc(it.for_name)}"><datalist id="unames">${unames.map(n => `<option value="${esc(n)}">`).join("")}</datalist>` : ""}
   <input name="name" placeholder="Nom du produit *" required maxlength="150" value="${esc(it.name)}">
   <div class="row"><input name="price" inputmode="decimal" placeholder="Prix en € (ex. 29,99)" value="${it.price != null ? String(it.price).replace(".", ",") : ""}"><input name="url" placeholder="Lien (https://…)" value="${esc(it.url)}"></div>
   <input name="note" placeholder="Taille, couleur, précisions…" maxlength="200" value="${esc(it.note)}">${imageField(it.image, "item", "📷 Photo du produit")}<button class="btn">${it.id ? "Enregistrer" : "Ajouter à ma liste"}</button></form>`);
 const groupForm = () => modal("Créer un groupe", `<form class="fm" data-form="group-new"><input name="name" placeholder="Nom du groupe (ex. Noël 2026) *" required maxlength="60">${imageField(null, "group", "📷 Image du groupe")}
   <label class="l">Date limite (facultatif) — les réservations deviennent visibles ce jour-là</label><input type="date" name="ends">
   <input type="password" name="password" placeholder="Mot de passe pour rejoindre (facultatif)" autocomplete="new-password">
+  <label class="l"><input type="checkbox" name="pub"> Groupe public : visible dans la liste « Rejoindre un groupe »</label>
   <input name="members" placeholder="Ajouter des personnes : noms de compte séparés par des virgules"><button class="btn">Créer le groupe</button></form>`);
 const pwForm = id => modal("Mot de passe du groupe", `<form class="fm" data-form="join-open" data-id="${id}"><input type="password" name="password" placeholder="Mot de passe du groupe" required autofocus><button class="btn">Rejoindre</button></form>`);
 
@@ -250,30 +268,33 @@ function draw() {
   if (!me) return renderAuth();
   const [a, id, sub, uid] = parts();
   let body;
-  if (a === "account") body = accountView(); else if (a === "join") body = joinView();
+  if (a === "account") body = accountView(); else if (a === "join") body = joinView(); else if (a === "pool") body = poolView(); else if (a === "ideas") body = ideasView();
   else if (a === "g" && cur) body = sub === "m" ? (uid ? memberView(uid) : membersView()) : sub === "import" ? importView() : sub === "settings" ? settingsView() : mineView();
   else body = groupsView();
   const L = (h, t, on, c = "") => `<a href="#${h}" class="${c} ${on ? "on" : ""}">${t}</a>`;
   const subnav = i => `<div class="t2">${L(`g/${i}`, "Ma liste", !sub)}${L(`g/${i}/m`, "Les membres", sub === "m")}${L(`g/${i}/import`, "Importer", sub === "import")}${L(`g/${i}/settings`, "Réglages", sub === "settings")}</div>`;
   $("app").innerHTML = `<aside class="side" id="side"><div class="brand">🎁 Wishlist</div>
-    <nav>${L("groups", "🏠 Mes groupes", a !== "g" && a !== "account" && a !== "join")}
+    <nav>${L("groups", "🏠 Mes groupes", !["g", "account", "join", "pool", "ideas"].includes(a))}
     ${groups.map(x => L(`g/${x.id}`, "📁 " + esc(x.name), false, "t1" + (a === "g" && id === x.id ? " cur" : "")) + (a === "g" && id === x.id ? subnav(x.id) : "")).join("")}
-    ${L("join", "🔍 Rejoindre un groupe", a === "join")}</nav>
+    ${L("join", "🔍 Rejoindre un groupe", a === "join")}<div class="gn">Mon profil</div>${L("pool", "📦 Ma liste de profil", a === "pool")}${L("ideas", "💡 Idées pour les autres", a === "ideas")}</nav>
     <div class="bottom"><a href="#account" class="acct ${a === "account" ? "on" : ""}">${av(me, 34)}<span><b>${esc(me.name)}</b><small>Mon compte</small></span><span class="gear">⚙️</span></a>
     <button class="btn light" data-act="logout">↪ Se déconnecter</button></div></aside><main class="main"><button class="btn light burger" data-act="menu">☰ Menu</button>${body}</main>`;
 }
 async function router() {
   if (parts()[0] === "s") return renderShared(parts()[1]);
+  if (parts()[0] === "l") return renderShared(parts()[1], true);
   if (!me) return renderAuth();
   const [a, id, sub] = parts();
   try {
     groups = await call("api_my_groups");
     if (a === "g") {
       cur = await call("api_group", { p_group_id: id });
-      if (sub === "import") imp = await call("api_importable", { p_group_id: id });
+      if (sub === "import") { imp = await call("api_importable", { p_group_id: id }); pool = (await call("api_my_pool")).items; }
       if (sub === "settings" && cur.group.is_owner) users = await call("api_list_users", { p_group_id: id });
     } else if (a === "account") me = await call("api_me");
     else if (a === "join") browse = await call("api_browse_groups");
+    else if (a === "pool") { const r = await call("api_my_pool", { p_reveal: poolReveal }); pool = r.items; poolShare = r.share; }
+    else if (a === "ideas") { ideas = await call("api_ideas"); unames = await call("api_user_names"); }
   } catch (e) { if (e.code === "not_member" || e.message?.includes("uuid")) { location.hash = "groups"; return; } return fail(e); }
   draw();
 }
@@ -316,13 +337,23 @@ document.addEventListener("click", async e => {
     else if (a === "item-del") { if (confirm("Supprimer ce produit ?")) { await call("api_delete_item", { p_item_id: id }); await router(); } }
     else if (a === "take") { if (!await call("api_take", { p_item_id: id, p_take: true })) toast("Quelqu’un vient de le réserver."); await router(); }
     else if (a === "free") { await call("api_take", { p_item_id: id, p_take: false }); await router(); }
-    else if (a === "filt") { filt = b.dataset.v; draw(); }
+    else if (a === "filt") { filt = b.dataset.v; sel.clear(); draw(); }
     else if (a === "sel") { b.checked ? sel.add(id) : sel.delete(id); draw(); }
-    else if (a === "do-import") { const n = await call("api_import_items", { p_group_id: cur.group.id, p_item_ids: [...sel] }); sel.clear(); toast(`${plural(n, "produit")} importé${n > 1 ? "s" : ""}`); location.hash = `g/${cur.group.id}`; }
+    else if (a === "do-import") { const n = await call(filt === "pool" ? "api_import_pool" : "api_import_items", { p_group_id: cur.group.id, p_item_ids: [...sel] }); sel.clear(); toast(`${plural(n, "produit")} importé${n > 1 ? "s" : ""}`); location.hash = `g/${cur.group.id}`; }
     else if (a === "share") shareModal();
+    else if (a === "pshare") shareModal(true);
+    else if (a === "pshare-on") { await call("api_pool_share_create"); await router(); shareModal(true); }
+    else if (a === "pshare-off") { if (confirm("Désactiver le lien ? Les personnes qui l’ont ne pourront plus voir ta liste.")) { await call("api_pool_share_revoke"); await router(); closeModal(); toast("Lien désactivé"); } }
+    else if (a === "reveal") { poolReveal = !poolReveal; await router(); }
+    else if (a === "pool-new") itemForm({}, "pool-item");
+    else if (a === "pool-edit") itemForm(pool.find(i => i.id === id), "pool-item");
+    else if (a === "pool-del") { if (confirm("Supprimer ce produit de ta liste de profil ?")) { await call("api_pool_delete", { p_item_id: id }); await router(); } }
+    else if (a === "idea-new") itemForm({}, "idea");
+    else if (a === "idea-edit") itemForm(ideas.find(i => i.id === id), "idea");
+    else if (a === "idea-del") { if (confirm("Supprimer cette idée ?")) { await call("api_idea_delete", { p_item_id: id }); await router(); } }
     else if (a === "share-on") { await call("api_share_create", { p_group_id: cur.group.id }); await router(); shareModal(); }
     else if (a === "share-off") { if (confirm("Désactiver le lien ? Les personnes qui l’ont ne pourront plus voir ta liste.")) { await call("api_share_revoke", { p_group_id: cur.group.id }); await router(); closeModal(); toast("Lien désactivé"); } }
-    else if (a === "s-take" || a === "s-free") { await rpc("api_shared_take", { p_share: sharedTk, p_item_id: id, p_take: a === "s-take" }); await renderShared(sharedTk); }
+    else if (a === "s-take" || a === "s-free") { await rpc(sharedKind === "pool" ? "api_pool_shared_take" : "api_shared_take", { p_share: sharedTk, p_item_id: id, p_take: a === "s-take" }); await renderShared(sharedTk, sharedKind === "pool"); }
     else if (a === "leave") { if (confirm("Quitter ce groupe ? Tes produits et tes réservations dans ce groupe seront supprimés.")) { await call("api_leave_group", { p_group_id: cur.group.id }); toast("Tu as quitté le groupe"); location.hash = "groups"; } }
     else if (a === "copy") { navigator.clipboard?.writeText(b.dataset.v); toast("Copié"); }
   } catch (err) { fail(err); }
@@ -337,17 +368,17 @@ document.addEventListener("submit", async e => {
     if (k === "login" || k === "signup") {
       const r = await rpc(k === "login" ? "api_login" : "api_signup", { p_name: d.name, p_password: d.password || null, ...(k === "signup" && img ? { p_avatar: img } : {}) });
       token = r.token; ls.set("gift_token", token); me = r.me; location.hash = "groups"; await router();
-    } else if (k === "item") {
+    } else if (k === "item" || k === "pool-item" || k === "idea") {
       const p = parseFloat(String(d.price).replace(",", "."));
-      await call("api_save_item", { p_group_id: cur.group.id, p_item_id: f.dataset.id || null, p_name: d.name, p_url: d.url || null, p_price: isNaN(p) ? null : p, p_note: d.note || null, ...(img !== undefined ? { p_image: img } : {}) });
+      await call({ item: "api_save_item", "pool-item": "api_pool_save", idea: "api_idea_save" }[k], { ...(k === "item" ? { p_group_id: cur.group.id } : {}), ...(k === "idea" ? { p_for: d.for } : {}), p_item_id: f.dataset.id || null, p_name: d.name, p_url: d.url || null, p_price: isNaN(p) ? null : p, p_note: d.note || null, ...(img !== undefined ? { p_image: img } : {}) });
       closeModal(); await router();
     } else if (k === "group-new") {
-      const r = await call("api_create_group", { p_name: d.name, p_ends_on: d.ends || null, p_password: d.password || null, p_members: (d.members || "").split(",").map(s => s.trim()).filter(Boolean), ...(img ? { p_image: img } : {}) });
+      const r = await call("api_create_group", { p_name: d.name, p_ends_on: d.ends || null, p_password: d.password || null, p_members: (d.members || "").split(",").map(s => s.trim()).filter(Boolean), p_public: !!d.pub, ...(img ? { p_image: img } : {}) });
       closeModal(); if (r.not_found.length) toast("Comptes introuvables : " + r.not_found.join(", ")); location.hash = `g/${r.id}`;
     } else if (k === "join") {
       const r = await call("api_join_group", { p_code: d.code, p_password: d.password || null }); closeModal(); location.hash = `g/${r.id}`;
     } else if (k === "group-edit") {
-      const patch = { name: d.name, ends_on: d.ends || null };
+      const patch = { name: d.name, ends_on: d.ends || null, is_public: !!d.pub };
       if (img !== undefined) patch.image = img;
       if (d.nopw) patch.password = ""; else if (d.password) patch.password = d.password;
       await call("api_update_group", { p_group_id: cur.group.id, p_patch: patch }); toast("Enregistré"); await router();
@@ -368,7 +399,7 @@ document.addEventListener("input", e => {
   const q = t.value.toLowerCase().trim();
   document.querySelectorAll(t.dataset.filter).forEach(x => x.hidden = !(x.dataset.n || "").includes(q));
 });
-addEventListener("hashchange", () => { sel.clear(); closeModal(); window.scrollTo(0, 0); router(); });
+addEventListener("hashchange", () => { sel.clear(); poolReveal = false; closeModal(); window.scrollTo(0, 0); router(); });
 addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 (async () => {
   if (token) { try { me = await call("api_me"); } catch { token = ""; ls.del("gift_token"); } }
